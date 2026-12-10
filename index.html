@@ -1,0 +1,2573 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfbf8">
+  <meta name="description" content="《木活字的循环日常》单页互动游戏">
+  <title>木活字的循环日常</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <style>
+    :root {
+      --paper: #fbfbf8;
+      --paper-2: #f1f1ed;
+      --ink: #252824;
+      --ink-2: #5f645d;
+      --muted: #91968e;
+      --line: rgba(43,47,42,.16);
+      --line-strong: rgba(43,47,42,.34);
+      --block: #d9dad6;
+      --block-light: #e4e5e1;
+      --block-dark: #cbcdc7;
+      --accent: #ff2f78;
+      --accent-soft: rgba(255,47,120,.12);
+      --danger: #e02e49;
+      --noise: url("./assets/type-grain.svg");
+      --paper-noise: url("./assets/paper-grain.svg");
+      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "Cascadia Mono", "SFMono-Regular", "Consolas", monospace;
+      --ease: cubic-bezier(.18,.88,.24,1);
+      --spring: cubic-bezier(.16,1.42,.38,1);
+      --grain-size: 170px;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--paper); }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100dvh;
+      overflow: hidden;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+      outline: 1px solid var(--accent);
+      outline-offset: 4px;
+    }
+    ::selection { color: #fff; background: var(--accent); }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+      background-image: var(--paper-noise);
+      background-size: var(--grain-size) var(--grain-size);
+      opacity: .22;
+      mix-blend-mode: multiply;
+    }
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      min-height: 620px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 63% 40%, rgba(255,255,255,.92), transparent 42%),
+        var(--paper);
+      transition: background .7s ease, color .7s ease;
+    }
+    .topbar {
+      position: relative;
+      z-index: 30;
+      height: 66px;
+      display: grid;
+      grid-template-columns: 172px minmax(0,1fr) auto;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 22px;
+      border-right: 1px solid var(--line);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 7px;
+      line-height: 1.55;
+      letter-spacing: .13em;
+    }
+    .brand__seal {
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      color: var(--paper);
+      background: var(--ink);
+      font-family: var(--serif);
+      font-size: 12px;
+      letter-spacing: 0;
+    }
+    .top-title {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 0 24px;
+    }
+    .top-title h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(16px,1.23vw,22px);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: .1em;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateY(7px);
+      transition: opacity .5s ease, transform .7s var(--ease);
+    }
+    .app:not([data-phase="intro"]) .top-title h1 { opacity: .9; transform: none; }
+    .phase-name {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 7px;
+      line-height: 1.6;
+      letter-spacing: .12em;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity .4s ease;
+    }
+    .app:not([data-phase="intro"]) .phase-name { opacity: 1; }
+    .top-meta { display: flex; height: 100%; }
+    .top-meta > div {
+      min-width: 108px;
+      height: 100%;
+      padding: 14px 18px 10px;
+      border-left: 1px solid var(--line);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 7px;
+      line-height: 1.55;
+      letter-spacing: .08em;
+    }
+    .top-meta strong {
+      display: block;
+      margin-top: 4px;
+      color: var(--ink-2);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .06em;
+    }
+    .timer.is-low strong { color: var(--danger); animation: lowBlink 1s steps(2,end) infinite; }
+    @keyframes lowBlink { 50% { opacity: .3; } }
+
+    .stage {
+      position: relative;
+      height: calc(100dvh - 66px);
+      min-height: 554px;
+      overflow: hidden;
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      padding: clamp(22px,3vw,46px);
+      visibility: hidden;
+      opacity: 0;
+      transform: translateY(18px);
+      pointer-events: none;
+      transition: opacity .4s ease, transform .7s var(--ease), visibility 0s linear .7s;
+    }
+    .scene.is-active {
+      z-index: 3;
+      visibility: visible;
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      transition: opacity .45s ease, transform .7s var(--ease), visibility 0s;
+    }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 8px;
+      line-height: 1.6;
+      letter-spacing: .13em;
+    }
+    .eyebrow::before { content: ""; width: 19px; height: 1px; background: var(--line-strong); }
+    .scene-title {
+      margin: 8px 0 0;
+      font-family: var(--serif);
+      font-size: clamp(36px,4.4vw,72px);
+      font-weight: 400;
+      line-height: .98;
+      letter-spacing: .04em;
+    }
+    .scene-copy {
+      max-width: 36em;
+      margin: 14px 0 0;
+      color: var(--ink-2);
+      font-size: clamp(11px,.88vw,14px);
+      line-height: 1.8;
+      letter-spacing: .03em;
+    }
+    .micro { color: var(--muted); font-family: var(--mono); font-size: 7px; line-height: 1.7; letter-spacing: .07em; }
+    .button {
+      min-height: 42px;
+      padding: 0 18px;
+      border: 1px solid var(--line-strong);
+      border-radius: 0;
+      background: rgba(251,251,248,.78);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: .11em;
+      cursor: pointer;
+      transition: color .2s ease, background .2s ease, border-color .2s ease, opacity .2s ease, transform .2s ease;
+    }
+    .button:hover:not(:disabled) { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+    .button:active:not(:disabled) { transform: translateY(1px); }
+    .button:disabled { opacity: .28; cursor: not-allowed; }
+    .button--ink { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+    .button--accent { color: #fff; background: var(--accent); border-color: var(--accent); }
+    .button--accent:hover:not(:disabled) { color: var(--ink); background: transparent; }
+    .button__arrow { margin-left: 11px; color: var(--accent); }
+
+    .intro { padding: 0; overflow: hidden; }
+    .hero-field {
+      position: absolute;
+      left: 50%;
+      top: 43%;
+      width: min(1180px,88vw);
+      height: min(610px,69vh);
+      transform: translate(-50%,-50%);
+    }
+    .hero-block {
+      --mx: 0;
+      --my: 0;
+      --depth: 14;
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--s);
+      height: var(--s);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      color: rgba(155,159,152,.82);
+      background: #dbdcd8;
+      background-image: var(--noise), linear-gradient(135deg,rgba(255,255,255,.2),rgba(0,0,0,.02));
+      background-size: 110px 110px,auto;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.16),0 12px 28px rgba(45,49,44,.03);
+      font-family: var(--serif);
+      font-size: calc(var(--s) * .73);
+      line-height: 1;
+      transform: translate3d(calc(var(--mx) * var(--depth) * 1px),calc(var(--my) * var(--depth) * 1px),0) rotate(var(--r));
+      transition: transform 1.2s var(--spring), opacity .5s ease;
+      animation: heroDrop 1.15s var(--ease) both;
+      animation-delay: var(--delay,0ms);
+      user-select: none;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .hero-block::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--paper-noise);
+      background-size: 70px 70px;
+      opacity: .48;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+    .hero-block span { position: relative; z-index: 2; pointer-events: none; }
+    .hero-block--bare { background: transparent; box-shadow: none; overflow: visible; color: rgba(157,161,153,.62); }
+    .hero-block--bare::before { display: none; }
+    .hero-block--blank { color: transparent; }
+    .hero-block.is-loose { animation: heroDrop 1.15s var(--ease) both; }
+    .hero-block.is-tapped { animation: heroTap .55s var(--spring) both; }
+    @keyframes heroDrop {
+      from { opacity: 0; transform: translate3d(calc(var(--mx) * var(--depth) * 1px + var(--dx)),calc(var(--my) * var(--depth) * 1px - 170px),0) rotate(calc(var(--r) + 18deg)); }
+      to { opacity: 1; transform: translate3d(calc(var(--mx) * var(--depth) * 1px),calc(var(--my) * var(--depth) * 1px),0) rotate(var(--r)); }
+    }
+    @keyframes heroTap {
+      0%,100% { transform: translate3d(calc(var(--mx) * var(--depth) * 1px),calc(var(--my) * var(--depth) * 1px),0) rotate(var(--r)); }
+      30% { transform: translate3d(calc(var(--mx) * var(--depth) * 1px),calc(var(--my) * var(--depth) * 1px - 12px),0) rotate(calc(var(--r) + 4deg)) scale(1.04,.96); }
+      65% { transform: translate3d(calc(var(--mx) * var(--depth) * 1px),calc(var(--my) * var(--depth) * 1px + 3px),0) rotate(calc(var(--r) - 1deg)) scale(.99,1.01); }
+    }
+    .intro-caption {
+      position: absolute;
+      left: 50%;
+      bottom: 124px;
+      transform: translateX(-50%);
+      width: min(630px,84vw);
+      text-align: center;
+      transition: opacity .4s ease, transform .55s var(--ease);
+    }
+    .intro-caption p { margin: 0; }
+    .intro-caption .micro { margin-top: 10px; }
+    .profile-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .profile-row input {
+      width: min(240px,48vw);
+      height: 42px;
+      padding: 0 13px;
+      border: 1px solid var(--line-strong);
+      border-radius: 0;
+      background: rgba(255,255,255,.3);
+      color: var(--ink);
+      font-size: 16px;
+      letter-spacing: .08em;
+    }
+    .profile-row input::placeholder { color: #afb2ab; }
+    .profile-row.is-invalid input { border-color: var(--danger); animation: nope .3s ease; }
+    @keyframes nope { 30% { transform: translateX(-4px); } 70% { transform: translateX(4px); } }
+    .stamp {
+      position: absolute;
+      right: 7%;
+      bottom: 68px;
+      z-index: 8;
+      padding: 10px 14px;
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      font-family: var(--serif);
+      font-size: clamp(16px,1.5vw,22px);
+      letter-spacing: .12em;
+      opacity: 0;
+      transform: scale(1.8) rotate(-10deg);
+      transition: opacity .18s ease, transform .5s var(--spring);
+      pointer-events: none;
+    }
+    .stamp.is-visible { opacity: .9; transform: scale(1) rotate(-6deg); }
+    .intro-side {
+      position: absolute;
+      left: 33px;
+      bottom: 30px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 7px;
+      line-height: 1.8;
+      letter-spacing: .08em;
+    }
+    .intro-side::before {
+      content: "";
+      display: block;
+      width: 38px;
+      height: 1px;
+      margin-bottom: 9px;
+      background: var(--line-strong);
+    }
+
+    .order-layout {
+      height: 100%;
+      display: grid;
+      grid-template-columns: minmax(340px,.88fr) minmax(400px,1.12fr);
+      align-items: center;
+      gap: clamp(40px,8vw,140px);
+    }
+    .order-info { max-width: 520px; }
+    .order-stats {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      margin-top: 38px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .order-stats div { padding: 15px 12px 14px 0; border-right: 1px solid var(--line); color: var(--muted); font-family: var(--mono); font-size: 7px; line-height: 1.6; }
+    .order-stats div:nth-child(2),.order-stats div:nth-child(3) { padding-left: 13px; }
+    .order-stats div:last-child { border-right: 0; }
+    .order-stats strong { display: block; margin-top: 7px; color: var(--ink); font-family: var(--serif); font-size: 21px; font-weight: 400; }
+    .order-card {
+      position: relative;
+      width: min(100%,570px);
+      min-height: min(560px,70vh);
+      justify-self: end;
+      padding: clamp(32px,4.5vw,60px);
+      border: 1px solid var(--line);
+      background: rgba(247,247,243,.72);
+      box-shadow: 0 22px 65px rgba(40,44,39,.07);
+      transform: rotate(1deg);
+    }
+    .order-card::before {
+      content: "急件";
+      position: absolute;
+      right: 22px;
+      top: 18px;
+      color: var(--accent);
+      font-family: var(--serif);
+      font-size: 20px;
+      transform: rotate(7deg);
+    }
+    .order-no { color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: .13em; }
+    .order-copy {
+      max-width: 15em;
+      margin: 48px 0 0;
+      font-family: var(--serif);
+      font-size: clamp(30px,3.2vw,49px);
+      line-height: 1.35;
+      letter-spacing: .07em;
+    }
+    .order-copy em { color: var(--accent); font-style: normal; }
+    .order-sign { margin: 23px 0 0; color: var(--ink-2); font-family: var(--mono); font-size: 8px; line-height: 1.8; }
+    .order-rule { height: 1px; margin: 28px 0; background: var(--line); }
+    .order-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .order-actions .micro { max-width: 190px; }
+
+    .hunt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .hunt-target { max-width: 290px; text-align: right; }
+    .word-rail { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .target-block {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      background: var(--block);
+      background-image: var(--noise);
+      background-size: 80px 80px;
+      font-family: var(--serif);
+      font-size: 24px;
+      border: 1px solid rgba(55,59,54,.08);
+      transition: color .3s ease, background .3s ease, transform .45s var(--spring);
+    }
+    .target-block span { transform: scaleX(-1); }
+    .target-block.is-found { color: var(--paper); background: var(--ink); transform: rotate(-7deg) scale(.9); }
+    .target-block.is-next { outline: 1px dashed var(--accent); outline-offset: 4px; }
+    .hunt-layout {
+      height: calc(100% - 114px);
+      min-height: 460px;
+      display: grid;
+      grid-template-columns: minmax(480px,1fr) minmax(230px,.48fr);
+      align-items: center;
+      gap: 34px;
+      margin-top: 4px;
+    }
+    .wheel-zone {
+      position: relative;
+      width: min(67vh,54vw,670px);
+      max-width: 100%;
+      aspect-ratio: 1;
+      margin-inline: auto;
+      touch-action: none;
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg fill='none' stroke='%23252824' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M8 3l8 12M22 3l-8 12M13 14l-2 12M17 14l2 12'/%3E%3C/g%3E%3C/svg%3E") 15 15,crosshair;
+    }
+    .wheel-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 44%,rgba(255,255,255,.48),transparent 36%),
+        radial-gradient(circle at 50% 54%,var(--paper-2),#e0e1dc 76%);
+      box-shadow: inset 0 0 0 1px rgba(48,52,47,.17),inset 0 0 40px rgba(255,255,255,.45),0 20px 55px rgba(45,49,44,.06);
+    }
+    .wheel-rim::before,.wheel-rim::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+    .wheel-rim::before { inset: 6%; border: 1px dashed rgba(54,58,53,.18); }
+    .wheel-rim::after { inset: 25%; border: 1px solid rgba(54,58,53,.08); }
+    .wheel-rotor { position: absolute; inset: 0; border-radius: 50%; will-change: transform; }
+    .wheel-center {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 6;
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--paper);
+      background: var(--ink);
+      font-family: var(--serif);
+      font-size: 11px;
+      transform: translate(-50%,-50%);
+      box-shadow: 0 0 0 7px rgba(250,250,247,.7);
+    }
+    .wheel-pointer { position: absolute; left: 50%; top: -4px; z-index: 8; width: 1px; height: 30px; background: var(--accent); pointer-events: none; }
+    .wheel-pointer::after { content: ""; position: absolute; left: -3px; bottom: 0; width: 7px; height: 7px; background: var(--accent); transform: rotate(45deg); }
+    .hunt-tile {
+      position: absolute;
+      width: var(--tile);
+      height: var(--tile);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid rgba(55,59,54,.08);
+      color: rgba(135,139,132,.72);
+      background: var(--block);
+      background-image: var(--noise);
+      background-size: 84px 84px;
+      font-family: var(--serif);
+      font-size: calc(var(--tile) * .5);
+      line-height: 1;
+      transform: translate(-50%,-50%);
+      cursor: inherit;
+      transition: color .18s ease, box-shadow .18s ease, opacity .25s ease, scale .3s var(--spring);
+      user-select: none;
+      touch-action: none;
+    }
+    .hunt-tile span { display: block; transform: scaleX(-1); pointer-events: none; }
+    .hunt-tile.is-target:hover { color: var(--accent); box-shadow: 0 0 0 1px var(--accent),0 0 17px var(--accent-soft); }
+    .hunt-tile.is-wrong { color: var(--danger); background: #eadbdc; animation: wrongShake .35s linear; }
+    .hunt-tile.is-picked { opacity: 0; scale: .75; pointer-events: none; }
+    .hunt-tile.is-dim { opacity: .2; }
+    @keyframes wrongShake { 20% { margin-left: -5px; } 40% { margin-left: 5px; } 60% { margin-left: -3px; } 80% { margin-left: 3px; } }
+    .hunt-side { align-self: center; max-width: 280px; padding-left: 22px; border-left: 1px solid var(--line); }
+    .hunt-count { display: block; font-family: var(--serif); font-size: clamp(52px,5.5vw,88px); line-height: .8; letter-spacing: -.08em; }
+    .hunt-next { margin: 17px 0 8px; font-family: var(--serif); font-size: 22px; font-weight: 400; letter-spacing: .07em; }
+    .hunt-progress { height: 1px; margin: 23px 0; background: var(--line); }
+    .hunt-progress i { display: block; width: 0; height: 1px; background: var(--accent); transition: width .5s var(--ease); }
+    .found-strip { display: flex; flex-wrap: wrap; gap: 8px; min-height: 48px; margin-top: 17px; }
+    .found-chip {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      color: var(--paper);
+      background: var(--ink);
+      font-family: var(--serif);
+      font-size: 22px;
+      cursor: pointer;
+    }
+    .rally {
+      margin-top: 23px;
+      padding-top: 13px;
+      border-top: 1px solid var(--line);
+    }
+    .radical-row { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+    .radical {
+      min-width: 34px;
+      height: 28px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--serif);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .radical.is-active { color: #fff; background: var(--accent); border-color: var(--accent); }
+
+    .type-layout {
+      height: calc(100% - 100px);
+      min-height: 470px;
+      display: grid;
+      grid-template-columns: minmax(430px,1fr) minmax(260px,.48fr);
+      align-items: center;
+      gap: clamp(32px,6vw,105px);
+      margin-top: 18px;
+    }
+    .type-stage {
+      position: relative;
+      width: min(50vh,42vw,520px);
+      max-width: 100%;
+      aspect-ratio: 1;
+      margin-inline: auto;
+      border: 1px solid var(--line);
+      background: rgba(242,242,238,.64);
+      box-shadow: 0 20px 60px rgba(42,46,41,.06);
+      touch-action: none;
+    }
+    .type-grid {
+      position: absolute;
+      inset: 8%;
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      grid-template-rows: repeat(3,1fr);
+      border: 1px solid var(--line-strong);
+      transition: gap .5s var(--ease);
+    }
+    .type-stage.is-spaced .type-grid { gap: 5px; background: var(--line); }
+    .type-slot { position: relative; display: grid; place-items: center; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: rgba(251,251,248,.32); }
+    .type-slot:nth-child(3n) { border-right: 0; }
+    .type-slot:nth-child(n+7) { border-bottom: 0; }
+    .type-slot.is-hover { background: var(--accent-soft); outline: 1px solid var(--accent); outline-offset: -1px; }
+    .type-slot::before { content: attr(data-no); position: absolute; left: 6px; top: 5px; color: #b7bab4; font-family: var(--mono); font-size: 6px; }
+    .placed-type {
+      position: relative;
+      z-index: 4;
+      width: 76%;
+      height: 76%;
+      display: grid;
+      place-items: center;
+      color: rgba(128,132,125,.78);
+      background: var(--block-dark);
+      background-image: var(--noise);
+      background-size: 88px 88px;
+      font-family: var(--serif);
+      font-size: clamp(30px,5vw,60px);
+      box-shadow: 0 8px 18px rgba(40,44,39,.08);
+      transform: rotate(var(--tilt));
+      transition: transform .75s var(--spring), color .25s ease;
+    }
+    .placed-type.is-aligned { transform: rotate(0); color: rgba(108,112,105,.66); animation: snap .55s var(--spring); }
+    @keyframes snap {
+      0% { transform: rotate(var(--tilt)) scale(1.07,.93); }
+      40% { transform: rotate(0) scale(.92,1.07); }
+      70% { transform: rotate(0) scale(1.03,.98); }
+      100% { transform: scale(1); }
+    }
+    .type-bamboo {
+      position: absolute;
+      left: -7%;
+      right: -7%;
+      top: var(--bamboo-y,88%);
+      z-index: 9;
+      height: 27px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid rgba(44,48,43,.33);
+      background: #c6c8c2;
+      background-image: var(--paper-noise);
+      color: rgba(37,40,36,.7);
+      font-family: var(--mono);
+      font-size: 7px;
+      letter-spacing: .1em;
+      cursor: ns-resize;
+      touch-action: none;
+      user-select: none;
+      transform: translateY(-50%);
+      opacity: .34;
+      pointer-events: none;
+      transition: top .32s var(--ease), opacity .25s ease, box-shadow .25s ease;
+    }
+    .type-bamboo.is-enabled { opacity: 1; pointer-events: auto; }
+    .type-bamboo.is-active { box-shadow: 0 0 0 1px var(--accent),0 9px 20px rgba(42,46,41,.12); }
+    .type-bamboo::before { content: ""; width: 6px; height: 6px; border: 1px solid currentColor; transform: rotate(45deg); }
+    .bamboo-line { flex: 1; height: 1px; background: rgba(44,48,43,.2); }
+    .type-side { max-width: 320px; }
+    .loose-types { display: flex; flex-wrap: wrap; gap: 10px; min-height: 80px; margin: 20px 0; align-items: center; }
+    .loose-type {
+      width: clamp(55px,5vw,70px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid rgba(52,56,51,.14);
+      color: rgba(110,114,107,.74);
+      background: var(--block);
+      background-image: var(--noise);
+      background-size: 82px 82px;
+      font-family: var(--serif);
+      font-size: 28px;
+      cursor: grab;
+      touch-action: none;
+      transform: rotate(var(--chip-r));
+      transition: opacity .2s ease, transform .35s var(--spring);
+      user-select: none;
+    }
+    .loose-type:nth-child(even) { --chip-r: -5deg; }
+    .loose-type:nth-child(odd) { --chip-r: 4deg; }
+    .loose-type.is-placed { opacity: .12; pointer-events: none; }
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 95;
+      width: 66px;
+      height: 66px;
+      display: grid;
+      place-items: center;
+      margin: -33px 0 0 -33px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      background: var(--block-light);
+      background-image: var(--noise);
+      font-family: var(--serif);
+      font-size: 30px;
+      box-shadow: 0 15px 34px rgba(39,43,38,.16);
+      pointer-events: none;
+      transform: rotate(7deg);
+    }
+    .type-counts { display: flex; gap: 24px; padding: 13px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .type-counts div { color: var(--muted); font-family: var(--mono); font-size: 7px; line-height: 1.7; }
+    .type-counts strong { display: block; color: var(--ink); font-family: var(--serif); font-size: 22px; font-weight: 400; }
+    .tool-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
+    .tool {
+      height: 35px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 8px;
+      cursor: pointer;
+    }
+    .tool.is-active { color: #fff; background: var(--ink); border-color: var(--ink); }
+    .tool:disabled { opacity: .25; cursor: not-allowed; }
+    .type-note { min-height: 42px; margin: 15px 0 0; color: var(--ink-2); font-family: var(--mono); font-size: 8px; line-height: 1.8; }
+    .type-actions { display: flex; gap: 8px; margin-top: 20px; }
+
+    .print-layout {
+      height: calc(100% - 84px);
+      min-height: 470px;
+      display: grid;
+      grid-template-columns: minmax(300px,.62fr) minmax(430px,1fr);
+      align-items: center;
+      gap: clamp(40px,8vw,125px);
+      margin-top: 8px;
+    }
+    .print-copy { max-width: 400px; }
+    .process-list { margin: 25px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .process-list li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; min-height: 42px; border-bottom: 1px solid var(--line); color: var(--muted); font-family: var(--mono); font-size: 8px; }
+    .process-list li.is-current { color: var(--ink); }
+    .process-list li.is-current span:first-child { color: var(--accent); }
+    .process-list li.is-done { color: var(--ink-2); }
+    .print-meter { margin-top: 23px; }
+    .print-meter-head { display: flex; justify-content: space-between; color: var(--muted); font-family: var(--mono); font-size: 8px; }
+    .meter-track { height: 1px; margin-top: 9px; background: var(--line); }
+    .meter-track i { display: block; width: 0; height: 1px; background: var(--accent); transition: width .12s linear; }
+    .print-actions { display: flex; gap: 8px; margin-top: 25px; flex-wrap: wrap; }
+    .print-table {
+      position: relative;
+      width: min(53vh,43vw,570px);
+      max-width: 100%;
+      aspect-ratio: .9;
+      margin-inline: auto;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      background: #e8e9e4;
+      box-shadow: 0 20px 60px rgba(39,43,38,.08);
+      touch-action: none;
+      user-select: none;
+      overflow: hidden;
+    }
+    .print-table::before { content: ""; position: absolute; inset: 0; background-image: var(--paper-noise); background-size: 90px 90px; opacity: .35; pointer-events: none; }
+    .printing-area { position: absolute; inset: 12%; display: grid; place-items: center; border: 1px solid rgba(48,52,47,.2); background: #f8f8f4; }
+    .print-word { display: flex; flex-direction: column; gap: 8px; color: var(--ink); }
+    .print-char {
+      width: min(9vh,7.5vw,86px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      background: #d4d5d0;
+      background-image: var(--noise);
+      background-size: 86px 86px;
+      font-family: var(--serif);
+      font-size: clamp(41px,6vw,73px);
+      line-height: 1;
+      transform: scaleX(-1);
+      opacity: calc(.22 + var(--inked,0) * .78);
+      filter: brightness(calc(1 - var(--inked,0) * .63));
+      transition: opacity .15s linear, filter .15s linear, transform .8s var(--spring);
+    }
+    .print-table.is-revealed .print-char { transform: scaleX(1); }
+    .paper-cover {
+      position: absolute;
+      inset: 8%;
+      z-index: 7;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(126deg,rgba(255,255,255,.88),rgba(242,242,237,.97)),var(--paper);
+      border: 1px solid rgba(48,52,47,.16);
+      box-shadow: 0 16px 40px rgba(39,43,38,.08);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 8px;
+      transform: translateY(-115%) rotate(-1deg);
+      transition: transform .75s var(--ease);
+      pointer-events: none;
+    }
+    .print-table.is-cover .paper-cover { transform: translateY(0) rotate(-1deg); }
+    .print-table.is-revealed .paper-cover { transform: translate(-13%,-140%) rotate(9deg); }
+    .brush {
+      position: absolute;
+      z-index: 8;
+      left: var(--bx,20%);
+      top: var(--by,72%);
+      width: 82px;
+      height: 15px;
+      background: var(--ink);
+      transform: translate(-50%,-50%) rotate(-13deg);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .12s ease;
+    }
+    .print-table.is-working .brush { opacity: .66; }
+    .print-stamp {
+      position: absolute;
+      right: 9%;
+      bottom: 8%;
+      z-index: 9;
+      padding: 5px 8px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: var(--serif);
+      font-size: 14px;
+      letter-spacing: .08em;
+      opacity: 0;
+      transform: rotate(-5deg);
+      transition: opacity .35s ease;
+    }
+    .print-table.is-revealed .print-stamp { opacity: .9; }
+    .ink-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      background: rgba(251,251,248,.86);
+      backdrop-filter: blur(7px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .3s ease, visibility 0s linear .3s;
+    }
+    .ink-overlay.is-visible { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
+    .inkstone {
+      position: relative;
+      width: min(44vh,38vw,390px);
+      aspect-ratio: 1;
+      border-radius: 48% 52% 51% 49%/51% 48% 52% 49%;
+      background: radial-gradient(circle at 38% 32%,rgba(255,255,255,.16),transparent 22%),radial-gradient(circle at 55% 60%,#424640,#242724 72%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -14px 38px rgba(0,0,0,.25),0 24px 60px rgba(35,39,34,.15);
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+    }
+    .inkstone::before { content: ""; position: absolute; inset: 13%; border-radius: 50%; background: repeating-radial-gradient(circle,rgba(255,255,255,.03) 0 2px,transparent 2px 8px); box-shadow: inset 0 0 28px rgba(0,0,0,.35); }
+    .inkstone::after { content: ""; position: absolute; inset: 18%; border-radius: 50%; background: conic-gradient(from -90deg,var(--accent) 0 var(--ink-angle,0deg),rgba(255,255,255,.04) var(--ink-angle,0deg) 360deg); mask: radial-gradient(circle,transparent 0 65%,#000 66% 70%,transparent 71%); -webkit-mask: radial-gradient(circle,transparent 0 65%,#000 66% 70%,transparent 71%); }
+    .ink-stick { position: absolute; left: 50%; top: 50%; z-index: 3; width: 90px; height: 22px; background: linear-gradient(#6a6f68,#363a35); box-shadow: 0 8px 16px rgba(0,0,0,.25); transform: translate(-50%,-50%) rotate(var(--turn,-22deg)); transform-origin: 25% 50%; pointer-events: none; }
+    .ink-center { position: absolute; left: 50%; top: 50%; z-index: 4; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); transform: translate(-50%,-50%); pointer-events: none; }
+    .ink-caption { position: absolute; left: 50%; bottom: 17%; z-index: 5; transform: translateX(-50%); color: rgba(255,255,255,.48); font-family: var(--mono); font-size: 7px; white-space: nowrap; pointer-events: none; }
+    .ink-panel { width: min(560px,86vw); text-align: center; }
+    .ink-panel .inkstone { margin: 22px auto; }
+    .ink-percent { color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: .1em; }
+
+    .teardown-layout {
+      height: calc(100% - 98px);
+      min-height: 470px;
+      display: grid;
+      grid-template-columns: minmax(400px,1fr) minmax(300px,.52fr);
+      align-items: center;
+      gap: clamp(35px,7vw,110px);
+      margin-top: 16px;
+    }
+    .wash-field {
+      position: relative;
+      width: min(51vh,43vw,520px);
+      max-width: 100%;
+      aspect-ratio: 1;
+      margin-inline: auto;
+      border: 1px solid var(--line);
+      background: rgba(242,242,238,.62);
+      overflow: hidden;
+    }
+    .wash-field::before { content: ""; position: absolute; left: 50%; top: 50%; width: 76%; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 50%; transform: translate(-50%,-50%); }
+    .wash-word { position: absolute; left: 50%; top: 50%; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 65%; transform: translate(-50%,-50%); }
+    .wash-type {
+      width: clamp(58px,6vw,82px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      color: rgba(35,38,34,.84);
+      background: #b8bab4;
+      background-image: var(--noise);
+      background-size: 84px 84px;
+      font-family: var(--serif);
+      font-size: 35px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      transform: rotate(var(--wr));
+      transition: opacity .45s ease, transform .6s var(--spring);
+    }
+    .wash-type:nth-child(odd) { --wr: 4deg; }
+    .wash-type:nth-child(even) { --wr: -5deg; }
+    .wash-type.washed { opacity: 0; transform: translate(-40px,80px) scale(.2) rotate(120deg); pointer-events: none; }
+    .wash-bin { position: absolute; left: 50%; bottom: 7%; z-index: 2; width: 64%; height: 18%; border: 1px dashed var(--line-strong); transform: translateX(-50%); color: var(--muted); font-family: var(--mono); font-size: 7px; display: grid; place-items: center; letter-spacing: .1em; }
+    .wash-bin.is-hot { border-color: var(--accent); background: var(--accent-soft); }
+    .teardown-side { max-width: 330px; }
+    .archive-bins { display: grid; grid-template-columns: repeat(2,1fr); gap: 9px; margin-top: 25px; }
+    .archive-bin {
+      min-height: 170px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      background: rgba(251,251,248,.5);
+      text-align: left;
+      cursor: pointer;
+      transition: background .22s ease, color .22s ease, transform .4s var(--spring);
+    }
+    .archive-bin:hover { transform: translateY(-4px); }
+    .archive-bin.is-selected { color: #fff; background: var(--ink); }
+    .archive-bin span { display: block; color: var(--muted); font-family: var(--mono); font-size: 7px; line-height: 1.7; }
+    .archive-bin.is-selected span { color: rgba(255,255,255,.55); }
+    .archive-bin strong { display: block; margin-top: 35px; font-family: var(--serif); font-size: 29px; font-weight: 400; }
+    .teardown-actions { margin-top: 22px; }
+    .teardown-actions .button { width: 100%; }
+
+    .app[data-phase="results"] {
+      --paper: #161815;
+      --paper-2: #20231f;
+      --ink: #f4f5ef;
+      --ink-2: #c1c5bc;
+      --muted: #7f857b;
+      --line: rgba(242,244,237,.12);
+      --line-strong: rgba(242,244,237,.27);
+      --block: #31342f;
+      --block-light: #3a3e38;
+      --block-dark: #272b26;
+      background: radial-gradient(circle at 73% 42%,rgba(255,47,120,.065),transparent 30%),var(--paper);
+      color: var(--ink);
+    }
+    .app[data-phase="results"] .grain { mix-blend-mode: screen; opacity: .2; }
+    .app[data-phase="results"] .brand__seal { background: var(--accent); }
+    .results-layout {
+      height: 100%;
+      display: grid;
+      grid-template-columns: minmax(340px,1.05fr) minmax(380px,.95fr);
+      align-items: center;
+      gap: clamp(40px,8vw,140px);
+    }
+    .results-title { margin: 16px 0 0; font-family: var(--serif); font-size: clamp(52px,7.5vw,112px); font-weight: 400; line-height: .95; letter-spacing: .02em; }
+    .results-title em { color: var(--accent); font-style: normal; }
+    .results-quote { margin: 26px 0 0; color: var(--ink-2); font-family: var(--serif); font-size: clamp(17px,1.7vw,24px); line-height: 1.7; letter-spacing: .07em; }
+    .result-meta { display: grid; grid-template-columns: repeat(4,1fr); max-width: 600px; margin-top: 38px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .result-meta div { padding: 15px 10px 14px 0; border-right: 1px solid var(--line); color: var(--muted); font-family: var(--mono); font-size: 7px; line-height: 1.7; }
+    .result-meta div:nth-child(n+2) { padding-left: 13px; }
+    .result-meta div:last-child { border-right: 0; }
+    .result-meta strong { display: block; margin-top: 7px; color: var(--ink); font-family: var(--serif); font-size: 23px; font-weight: 400; }
+    .result-actions { display: flex; gap: 9px; margin-top: 26px; flex-wrap: wrap; }
+    .app[data-phase="results"] .button { border-color: var(--line-strong); color: var(--ink); background: rgba(255,255,255,.015); }
+    .app[data-phase="results"] .button:hover { color: #171915; background: #f4f5ef; }
+    .app[data-phase="results"] .button--accent { color: #171915; background: var(--accent); border-color: var(--accent); }
+    .score-stage { position: relative; width: min(54vh,42vw,590px); max-width: 100%; aspect-ratio: 1; margin-inline: auto; display: grid; place-items: center; }
+    .score-ring { position: absolute; inset: 6%; border: 1px solid rgba(255,255,255,.1); border-radius: 50%; animation: orbit 24s linear infinite; }
+    .score-ring::before,.score-ring::after { content: ""; position: absolute; border-radius: 50%; border: 1px dashed rgba(255,255,255,.1); }
+    .score-ring::before { inset: 14%; }
+    .score-ring::after { inset: 30%; border-style: solid; }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    .score-letter { position: absolute; left: 7%; top: 13%; color: rgba(255,255,255,.075); font-family: var(--serif); font-size: clamp(230px,29vw,420px); line-height: .8; letter-spacing: -.12em; }
+    .achievement {
+      position: relative;
+      z-index: 3;
+      width: clamp(175px,20vw,245px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      color: #171915;
+      background: #ecece6;
+      background-image: var(--noise);
+      background-size: 100px 100px;
+      box-shadow: 0 0 70px rgba(255,47,120,.22),0 0 0 1px rgba(255,255,255,.14);
+      font-family: var(--serif);
+      font-size: clamp(82px,11vw,138px);
+      transform: rotate(4deg);
+      animation: breathe 4s ease-in-out infinite;
+    }
+    .achievement::after { content: ""; position: absolute; inset: 9%; border: 1px solid rgba(23,25,21,.12); }
+    @keyframes breathe { 50% { transform: rotate(2deg) translateY(-9px); } }
+    .achievement-tag { position: absolute; right: 5%; bottom: 11%; color: var(--muted); font-family: var(--mono); font-size: 7px; line-height: 1.8; letter-spacing: .1em; text-align: right; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 100;
+      max-width: min(520px,calc(100vw - 36px));
+      padding: 11px 15px;
+      color: var(--paper);
+      background: var(--ink);
+      font-family: var(--mono);
+      font-size: 9px;
+      line-height: 1.65;
+      letter-spacing: .06em;
+      opacity: 0;
+      transform: translate(-50%,12px);
+      pointer-events: none;
+      transition: opacity .2s ease, transform .35s var(--ease);
+    }
+    .toast.is-visible { opacity: 1; transform: translate(-50%,0); }
+    .toast.is-alert { background: var(--danger); }
+
+    @media (max-width: 1080px) {
+      .top-meta > div { min-width: 85px; padding-inline: 12px; }
+      .hunt-layout { grid-template-columns: minmax(410px,1fr) 210px; gap: 18px; }
+      .wheel-zone { width: min(62vh,55vw,590px); }
+      .type-layout { grid-template-columns: minmax(380px,1fr) 245px; gap: 28px; }
+      .type-stage { width: min(47vh,43vw,480px); }
+      .order-layout { grid-template-columns: minmax(300px,.8fr) minmax(390px,1.2fr); gap: 34px; }
+    }
+    @media (max-width: 820px) {
+      body { overflow: auto; }
+      .app { height: auto; min-height: 100dvh; overflow: visible; }
+      .topbar { height: 58px; grid-template-columns: 88px minmax(0,1fr) auto; }
+      .brand { padding-left: 11px; }
+      .brand span:last-child { display: none; }
+      .top-title { padding-inline: 12px; }
+      .top-title h1 { font-size: 14px; letter-spacing: .04em; }
+      .phase-name,.top-meta > div:nth-child(2) { display: none; }
+      .top-meta > div { min-width: 71px; padding: 10px 9px 8px; }
+      .stage { height: auto; min-height: calc(100dvh - 58px); overflow: visible; }
+      .scene { position: relative; display: none; min-height: 760px; }
+      .scene.is-active { display: block; }
+      .intro { min-height: 760px; }
+      .hero-field { width: 96vw; height: 540px; top: 38%; }
+      .intro-caption { bottom: 56px; }
+      .stamp { right: 18px; bottom: 110px; font-size: 15px; }
+      .order-layout,.hunt-layout,.type-layout,.print-layout,.teardown-layout,.results-layout { display: flex; flex-direction: column; height: auto; gap: 28px; }
+      .order-info,.print-copy,.teardown-side,.results-layout > div:first-child { width: 100%; max-width: none; }
+      .order-card { width: 100%; max-width: none; min-height: 470px; margin-top: 8px; }
+      .hunt-layout { margin-top: 17px; }
+      .wheel-zone { width: min(94vw,560px); order: 1; }
+      .hunt-side { width: 100%; max-width: none; order: 2; border-left: 0; border-top: 1px solid var(--line); padding: 18px 0 0; display: grid; grid-template-columns: 85px 1fr; gap: 8px 18px; }
+      .hunt-count { grid-row: span 2; }
+      .hunt-next { margin: 0; }
+      .hunt-progress,.found-strip,.rally { grid-column: 1 / -1; }
+      .type-stage { order: 1; width: min(88vw,480px); }
+      .type-side { order: 2; max-width: none; width: 100%; }
+      .print-table { order: 2; width: min(88vw,480px); }
+      .print-copy { order: 1; }
+      .wash-field { order: 1; width: min(88vw,480px); }
+      .teardown-side { order: 2; }
+      .score-stage { order: 2; width: min(88vw,510px); }
+    }
+    @media (max-width: 440px) {
+      .top-meta > div { min-width: 61px; padding-inline: 7px; }
+      .top-title h1 { font-size: 12px; }
+      .scene { padding: 20px 17px 56px; }
+      .intro { padding: 0; }
+      .hero-field { height: 500px; }
+      .hero-block { font-size: calc(var(--s) * .84); }
+      .intro-caption { width: 93vw; }
+      .profile-row { flex-direction: column; }
+      .profile-row input { width: 100%; }
+      .order-copy { font-size: 32px; }
+      .order-actions { align-items: stretch; flex-direction: column; }
+      .hunt-head { display: block; }
+      .hunt-target { text-align: left; margin-top: 15px; }
+      .word-rail { justify-content: flex-start; }
+      .wheel-zone { width: 104vw; margin-left: -6vw; }
+      .type-stage { width: 94vw; margin-left: -2vw; }
+      .type-bamboo { left: -3%; right: -3%; }
+      .print-char { width: 24vw; font-size: 18vw; }
+      .archive-bin { min-height: 145px; padding: 14px; }
+      .archive-bin strong { font-size: 25px; }
+      .results-title { font-size: 53px; }
+      .result-actions .button { flex: 1 1 145px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,*::before,*::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="app" id="app" data-phase="intro">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand__seal">活</span>
+        <span>循环司<br>活字工房 · 第七位</span>
+      </div>
+      <div class="top-title">
+        <h1>木活字的循环日常</h1>
+        <span class="phase-name" id="phaseName">模块唤醒</span>
+      </div>
+      <div class="top-meta">
+        <div>今日工序<strong id="dayLabel">第一日</strong></div>
+        <div>谱师<strong id="artisanLabel">未建档</strong></div>
+        <div class="timer" id="timerBox">剩余工时<strong id="timerLabel">—:—</strong></div>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <section class="scene intro is-active" data-scene="intro" aria-labelledby="mainTitle">
+        <h2 class="sr-only" id="mainTitle">木活字的循环日常</h2>
+        <div class="hero-field" id="heroField" aria-hidden="true">
+          <button class="hero-block" type="button" tabindex="-1" style="--x:38%;--y:12%;--s:clamp(105px,12vw,176px);--r:-2deg;--delay:70ms;--dx:-18px">木</button>
+          <button class="hero-block" type="button" tabindex="-1" style="--x:39%;--y:42%;--s:clamp(83px,9vw,130px);--r:4deg;--delay:140ms;--dx:15px">活</button>
+          <button class="hero-block" type="button" tabindex="-1" style="--x:51%;--y:37%;--s:clamp(104px,11vw,160px);--r:-3deg;--delay:190ms;--dx:-12px">字</button>
+          <button class="hero-block" type="button" tabindex="-1" style="--x:64%;--y:38%;--s:clamp(75px,8vw,118px);--r:6deg;--delay:250ms;--dx:13px">的</button>
+          <button class="hero-block" type="button" tabindex="-1" style="--x:57%;--y:60%;--s:clamp(86px,9.5vw,138px);--r:5deg;--delay:300ms;--dx:-16px">循</button>
+          <button class="hero-block" type="button" tabindex="-1" style="--x:70%;--y:62%;--s:clamp(102px,11vw,162px);--r:-6deg;--delay:340ms;--dx:18px">环</button>
+          <button class="hero-block hero-block--bare" type="button" tabindex="-1" style="--x:82%;--y:54%;--s:clamp(59px,6.4vw,92px);--r:8deg;--delay:380ms;--dx:10px">日</button>
+          <button class="hero-block" type="button" tabindex="-1" style="--x:82%;--y:35%;--s:clamp(96px,10.5vw,154px);--r:-3deg;--delay:420ms;--dx:-14px">常</button>
+          <button class="hero-block hero-block--blank" type="button" tabindex="-1" style="--x:23%;--y:23%;--s:clamp(55px,6vw,88px);--r:9deg;--delay:470ms;--dx:20px"></button>
+          <button class="hero-block hero-block--blank" type="button" tabindex="-1" style="--x:27%;--y:54%;--s:clamp(41px,4.5vw,67px);--r:-8deg;--delay:510ms;--dx:-10px"></button>
+          <button class="hero-block hero-block--blank" type="button" tabindex="-1" style="--x:90%;--y:71%;--s:clamp(34px,3.8vw,56px);--r:12deg;--delay:550ms;--dx:11px"></button>
+          <button class="hero-block hero-block--bare" type="button" tabindex="-1" style="--x:31%;--y:73%;--s:clamp(63px,6.5vw,94px);--r:7deg;--delay:590ms;--dx:-15px">木</button>
+        </div>
+        <div class="intro-caption">
+          <p class="micro">公元1041年诞生的早期模块化信息转印系统</p>
+          <div class="profile-row" id="profileRow">
+            <label class="sr-only" for="artisanInput">输入匠人代号</label>
+            <input id="artisanInput" maxlength="8" autocomplete="off" placeholder="录入匠人代号">
+            <button class="button button--ink" id="registerButton" type="button">建档<span class="button__arrow">→</span></button>
+          </div>
+          <p class="micro" id="introHint">字块已就位。输入代号，启动日间协议。</p>
+        </div>
+        <div class="stamp" id="workStamp" aria-live="polite">谱师：张三 已上岗</div>
+        <div class="intro-side">模块化信息转印系统<br>日间协议 · 待机</div>
+      </section>
+
+      <section class="scene order" data-scene="order" aria-labelledby="orderTitle">
+        <div class="order-layout">
+          <div class="order-info">
+            <p class="eyebrow">第一幕 / 接单</p>
+            <h2 class="scene-title" id="orderTitle">日出而作，<br>先把字排明白。</h2>
+            <p class="scene-copy">今天的客人只要几个字。翻转、找到、排正、印下。工序不多，返工难免。</p>
+            <div class="order-stats">
+              <div>客户<strong>南门纸铺</strong></div>
+              <div>交期<strong id="orderLimit">90 秒</strong></div>
+              <div>字盘<strong id="orderDifficulty">30 字</strong></div>
+            </div>
+          </div>
+          <article class="order-card">
+            <p class="order-no">订单 / 第 <span id="orderNo">01</span> 号 · 手工活字</p>
+            <p class="order-copy">需印「<em id="orderWord">平安</em>」。<br>反字取模，竖排成版。</p>
+            <p class="order-sign">客人附言：不赶，但请别出错。<br>谱师回复：尽量。</p>
+            <div class="order-rule"></div>
+            <div class="order-actions">
+              <p class="micro">当前谱师<br><strong id="orderArtisan">张三</strong></p>
+              <button class="button button--accent" id="acceptOrder" type="button">接单，启动计时<span class="button__arrow">→</span></button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="scene hunt" data-scene="hunt" aria-labelledby="huntTitle">
+        <div class="hunt-head">
+          <div>
+            <p class="eyebrow">第二幕 / 字海寻宝</p>
+            <h2 class="scene-title" id="huntTitle">字是反的，眼要正。</h2>
+          </div>
+          <div class="hunt-target">
+            <p class="micro">本单取字 / 悬停目标会有微弱闪烁<br>点错扣时，双击已取字块可撤回</p>
+            <div class="word-rail" id="wordRail" aria-label="订单目标字"></div>
+          </div>
+        </div>
+        <div class="hunt-layout">
+          <div class="wheel-zone" id="wheelZone" aria-label="可拖拽旋转的双层字盘">
+            <div class="wheel-pointer"></div>
+            <div class="wheel-rim">
+              <div class="wheel-rotor" id="wheelRotor"></div>
+              <div class="wheel-center" aria-hidden="true">盘</div>
+            </div>
+          </div>
+          <aside class="hunt-side">
+            <span class="hunt-count" id="huntCount">00</span>
+            <h3 class="hunt-next" id="huntNext">待取字：平</h3>
+            <p class="micro" id="huntHint">按住盘面拖动。反字只认眼力，不认输入法。</p>
+            <div class="hunt-progress"><i id="huntProgress"></i></div>
+            <p class="micro">已取出</p>
+            <div class="found-strip" id="foundStrip"></div>
+            <div class="rally">
+              <p class="micro">口诀索引 / 《君王立殿堂》</p>
+              <div class="radical-row" id="radicalRow">
+                <button class="radical" type="button" data-radical="all">全盘</button>
+                <button class="radical" type="button" data-radical="氵">氵旁</button>
+                <button class="radical" type="button" data-radical="木">木旁</button>
+                <button class="radical" type="button" data-radical="火">火旁</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="scene typeset" data-scene="typeset" aria-labelledby="typeTitle">
+        <div style="display:flex;justify-content:space-between;gap:24px;align-items:flex-start">
+          <div>
+            <p class="eyebrow">第三幕 / 强制排版</p>
+            <h2 class="scene-title" id="typeTitle">竖排，从右往左。</h2>
+          </div>
+          <p class="micro" style="max-width:250px;text-align:right">横向落版直接弹回。<br>字歪着也不能印刷。</p>
+        </div>
+        <div class="type-layout">
+          <div class="type-stage" id="typeStage">
+            <div class="type-grid" id="typeGrid">
+              <div class="type-slot" data-no="1"></div><div class="type-slot" data-no="2"></div><div class="type-slot" data-no="3"></div>
+              <div class="type-slot" data-no="4"></div><div class="type-slot" data-no="5"></div><div class="type-slot" data-no="6"></div>
+              <div class="type-slot" data-no="7"></div><div class="type-slot" data-no="8"></div><div class="type-slot" data-no="9"></div>
+            </div>
+            <div class="type-bamboo" id="typeBamboo" role="slider" tabindex="0" aria-label="上下推动小竹片，把歪字顶正" aria-valuemin="8" aria-valuemax="88" aria-valuenow="88">
+              <span>小竹片</span><span class="bamboo-line"></span><span>向上推</span>
+            </div>
+          </div>
+          <aside class="type-side">
+            <p class="micro">悬空字块 / 拖入版框</p>
+            <div class="loose-types" id="looseTypes"></div>
+            <div class="type-counts">
+              <div>落座<strong id="placedCount">00 / 00</strong></div>
+              <div>回正<strong id="alignedCount">00 / 00</strong></div>
+            </div>
+            <div class="tool-row">
+              <button class="tool" id="bigBamboo" type="button">大竹片 / 划版</button>
+              <button class="tool" id="smallBambooTool" type="button" disabled>小竹片 / 调平</button>
+              <button class="tool" id="forkTool" type="button" disabled>叉子增 / 微调</button>
+            </div>
+            <p class="type-note" id="typeNote">先按顺序把字拖入最右列：从上往下，再从右往左。</p>
+            <div class="type-actions">
+              <button class="button button--ink" id="toPrint" type="button" disabled>版面成立，去印刷<span class="button__arrow">→</span></button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="scene print" data-scene="print" aria-labelledby="printTitle">
+        <div class="print-layout">
+          <div class="print-copy">
+            <p class="eyebrow">第四幕 / 研磨与印刷</p>
+            <h2 class="scene-title" id="printTitle">反向编码，<br>正向输出。</h2>
+            <p class="scene-copy" id="printInstruction">墨量不足。先去砚台顺时针画圈，墨够了再上刷。</p>
+            <ol class="process-list">
+              <li class="is-current" id="inkStep"><span>01</span><span>顺时针研墨</span></li>
+              <li id="brushStep"><span>02</span><span>下刷上墨</span></li>
+              <li id="rubStep"><span>03</span><span>覆纸摩擦</span></li>
+              <li id="peelStep"><span>04</span><span>揭纸成形</span></li>
+            </ol>
+            <div class="print-meter">
+              <div class="print-meter-head"><span id="printMeterName">墨量</span><span id="printPercent">20%</span></div>
+              <div class="meter-track"><i id="printMeter"></i></div>
+            </div>
+            <div class="print-actions">
+              <button class="button button--ink" id="printMainButton" type="button">开始研墨</button>
+              <button class="button" id="addInkButton" type="button">补充墨量</button>
+            </div>
+          </div>
+          <div class="print-table" id="printTable" aria-label="活字印刷工作台">
+            <div class="printing-area"><div class="print-word" id="printWord"></div></div>
+            <div class="paper-cover">纸已覆 · 用上刷来回摩擦</div>
+            <div class="brush" id="brush" aria-hidden="true"></div>
+            <div class="print-stamp" id="printStamp">张三 印</div>
+            <div class="ink-overlay" id="inkOverlay" aria-hidden="true">
+              <div class="ink-panel">
+                <p class="micro">墨量不足 / 按住砚心顺时针研磨</p>
+                <div class="inkstone" id="inkstone">
+                  <div class="ink-stick" id="inkStick"></div>
+                  <div class="ink-center"></div>
+                  <span class="ink-caption">三圈出墨 · 逆时针无效</span>
+                </div>
+                <p class="ink-percent" id="inkPercent">00%</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene teardown" data-scene="teardown" aria-labelledby="teardownTitle">
+        <div style="display:flex;justify-content:space-between;gap:24px;align-items:flex-start">
+          <div>
+            <p class="eyebrow">第五幕 / 拆版与归档</p>
+            <h2 class="scene-title" id="teardownTitle">把字拖进洗盘。</h2>
+          </div>
+          <p class="micro" style="max-width:250px;text-align:right">字块褪墨后，就能回字盘。<br>常用与生僻，各归各柜。</p>
+        </div>
+        <div class="teardown-layout">
+          <div class="wash-field" id="washField">
+            <div class="wash-word" id="washWord"></div>
+            <div class="wash-bin" id="washBin">拖到这里 / 洗净归盘</div>
+          </div>
+          <aside class="teardown-side">
+            <p class="micro">私人字库 / 本机保存</p>
+            <div class="archive-bins" id="archiveBins">
+              <button class="archive-bin" type="button" data-bin="常用盘"><span>柜 / 甲</span><strong>常用盘</strong><span>每日都见<br>闭眼能找</span></button>
+              <button class="archive-bin" type="button" data-bin="生僻盘"><span>柜 / 乙</span><strong>生僻盘</strong><span>先收起来<br>总有用处</span></button>
+            </div>
+            <div class="teardown-actions">
+              <button class="button button--accent" id="finishDay" type="button" disabled>归档，收工<span class="button__arrow">→</span></button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="scene results" data-scene="results" aria-labelledby="resultsTitle">
+        <div class="results-layout">
+          <div>
+            <p class="eyebrow">日终 / 打烊结算</p>
+            <h2 class="results-title" id="resultsTitle">今日绩效<br><em id="scoreName">S 等</em></h2>
+            <p class="results-quote">字比人整齐。<br>明天再把它们弄乱。</p>
+            <div class="result-meta">
+              <div>完成订单<strong id="resultOrders">0</strong></div>
+              <div>返工次数<strong id="resultErrors">0</strong></div>
+              <div>总耗时<strong id="resultTime">00:00</strong></div>
+              <div>字库归属<strong id="resultBin">常用盘</strong></div>
+            </div>
+            <div class="result-actions">
+              <button class="button button--accent" id="nextDay" type="button">开启第二日<span class="button__arrow">→</span></button>
+              <button class="button" id="retryDay" type="button">重刷今日记录</button>
+            </div>
+          </div>
+          <div class="score-stage">
+            <div class="score-ring" aria-hidden="true"></div>
+            <span class="score-letter" id="scoreLetter" aria-hidden="true">S</span>
+            <div class="achievement" id="achievement">勤</div>
+            <div class="achievement-tag" id="achievementTag">今日点亮<br>「勤」字模</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="live" aria-live="polite"></div>
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+      const pad = value => String(value).padStart(2, "0");
+      const formatTime = seconds => {
+        const total = Math.ceil(Math.max(0, seconds));
+        return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+      };
+      const normalize = angle => {
+        while (angle > Math.PI) angle -= Math.PI * 2;
+        while (angle < -Math.PI) angle += Math.PI * 2;
+        return angle;
+      };
+
+      const DAYS = [
+        { word: "平安", limit: 120, count: 30, label: "30 字", order: 1 },
+        { word: "顺遂如意", limit: 96, count: 100, label: "100 字", order: 2 },
+        { word: "琳琅满目", limit: 70, count: 126, label: "满盘", order: 3 }
+      ];
+      const dayNames = ["第一日", "第二日", "第三日"];
+      const phaseNames = {
+        intro: "模块唤醒",
+        order: "等待接单",
+        hunt: "字盘检索",
+        typeset: "物理纠错",
+        print: "研磨转印",
+        teardown: "拆版归档",
+        results: "系统重置"
+      };
+      const targetSlotsByCount = {
+        2: [2, 5],
+        4: [2, 5, 8, 1]
+      };
+
+      const dom = {
+        app: $("#app"),
+        scenes: $$(".scene"),
+        phaseName: $("#phaseName"),
+        dayLabel: $("#dayLabel"),
+        artisanLabel: $("#artisanLabel"),
+        timerBox: $("#timerBox"),
+        timerLabel: $("#timerLabel"),
+        artisanInput: $("#artisanInput"),
+        profileRow: $("#profileRow"),
+        registerButton: $("#registerButton"),
+        introHint: $("#introHint"),
+        stamp: $("#workStamp"),
+        orderWord: $("#orderWord"),
+        orderLimit: $("#orderLimit"),
+        orderDifficulty: $("#orderDifficulty"),
+        orderNo: $("#orderNo"),
+        orderArtisan: $("#orderArtisan"),
+        acceptOrder: $("#acceptOrder"),
+        wheelZone: $("#wheelZone"),
+        wheelRotor: $("#wheelRotor"),
+        wordRail: $("#wordRail"),
+        huntCount: $("#huntCount"),
+        huntNext: $("#huntNext"),
+        huntHint: $("#huntHint"),
+        huntProgress: $("#huntProgress"),
+        foundStrip: $("#foundStrip"),
+        radicalRow: $("#radicalRow"),
+        typeStage: $("#typeStage"),
+        typeGrid: $("#typeGrid"),
+        typeBamboo: $("#typeBamboo"),
+        looseTypes: $("#looseTypes"),
+        placedCount: $("#placedCount"),
+        alignedCount: $("#alignedCount"),
+        bigBamboo: $("#bigBamboo"),
+        smallBambooTool: $("#smallBambooTool"),
+        forkTool: $("#forkTool"),
+        typeNote: $("#typeNote"),
+        toPrint: $("#toPrint"),
+        printInstruction: $("#printInstruction"),
+        printMeterName: $("#printMeterName"),
+        printPercent: $("#printPercent"),
+        printMeter: $("#printMeter"),
+        printMainButton: $("#printMainButton"),
+        addInkButton: $("#addInkButton"),
+        printTable: $("#printTable"),
+        printWord: $("#printWord"),
+        brush: $("#brush"),
+        printStamp: $("#printStamp"),
+        inkOverlay: $("#inkOverlay"),
+        inkstone: $("#inkstone"),
+        inkStick: $("#inkStick"),
+        inkPercent: $("#inkPercent"),
+        inkStep: $("#inkStep"),
+        brushStep: $("#brushStep"),
+        rubStep: $("#rubStep"),
+        peelStep: $("#peelStep"),
+        washField: $("#washField"),
+        washWord: $("#washWord"),
+        washBin: $("#washBin"),
+        archiveBins: $$(".archive-bin"),
+        finishDay: $("#finishDay"),
+        scoreName: $("#scoreName"),
+        scoreLetter: $("#scoreLetter"),
+        achievement: $("#achievement"),
+        achievementTag: $("#achievementTag"),
+        resultOrders: $("#resultOrders"),
+        resultErrors: $("#resultErrors"),
+        resultTime: $("#resultTime"),
+        resultBin: $("#resultBin"),
+        nextDay: $("#nextDay"),
+        retryDay: $("#retryDay"),
+        toast: $("#toast"),
+        live: $("#live")
+      };
+
+      const state = {
+        phase: "intro",
+        dayIndex: 0,
+        artisan: "",
+        errors: 0,
+        completedOrders: 0,
+        timer: 0,
+        timerId: 0,
+        timeLeft: 0,
+        wheelAngle: 0,
+        wheelMoved: false,
+        found: [],
+        selectedRadical: "all",
+        placedOrder: [],
+        aligned: new Set(),
+        bigBambooDone: false,
+        tool: "none",
+        inkAmount: 20,
+        inkProgress: 0,
+        inkActive: false,
+        inkAngle: 0,
+        printMode: "idle",
+        brushProgress: 0,
+        rubProgress: 0,
+        printActive: false,
+        lastPrintPoint: null,
+        lastRubDirection: 0,
+        rubTravel: 0,
+        selectedBin: "",
+        washed: new Set(),
+        resultsTimer: 0
+      };
+
+      const day = () => DAYS[state.dayIndex];
+      const targets = () => [...day().word];
+      let toastTimer = 0;
+      let audioContext = null;
+
+      function tone(frequency = 180, duration = .06, volume = .014, type = "sine") {
+        try {
+          audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+          if (audioContext.state === "suspended") audioContext.resume();
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          oscillator.type = type;
+          oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+          oscillator.frequency.exponentialRampToValueAtTime(Math.max(45, frequency * .75), audioContext.currentTime + duration);
+          gain.gain.setValueAtTime(volume, audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(.0001, audioContext.currentTime + duration);
+          oscillator.connect(gain).connect(audioContext.destination);
+          oscillator.start();
+          oscillator.stop(audioContext.currentTime + duration);
+        } catch (_) {
+          // Audio is optional; every interaction remains visible without it.
+        }
+      }
+
+      function toast(message, alert = false) {
+        clearTimeout(toastTimer);
+        dom.toast.textContent = message;
+        dom.toast.classList.toggle("is-alert", alert);
+        dom.toast.classList.add("is-visible");
+        dom.live.textContent = message;
+        toastTimer = setTimeout(() => dom.toast.classList.remove("is-visible"), 2600);
+      }
+
+      function setPhase(name) {
+        state.phase = name;
+        dom.app.dataset.phase = name;
+        dom.phaseName.textContent = phaseNames[name];
+        dom.scenes.forEach(scene => scene.classList.toggle("is-active", scene.dataset.scene === name));
+        if (name === "hunt") dom.artisanInput.blur();
+      }
+
+      function setTimerDisplay() {
+        dom.timerLabel.textContent = state.timerId ? formatTime(state.timeLeft) : "—:—";
+        dom.timerBox.classList.toggle("is-low", Boolean(state.timerId) && state.timeLeft <= 15);
+      }
+
+      function stopTimer() {
+        clearInterval(state.timerId);
+        state.timerId = 0;
+        dom.timerBox.classList.remove("is-low");
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.timeLeft = day().limit;
+        setTimerDisplay();
+        state.timerId = setInterval(() => {
+          state.timeLeft = Math.max(0, state.timeLeft - .1);
+          setTimerDisplay();
+          if (state.timeLeft <= 0) {
+            stopTimer();
+            endByTimeout();
+          }
+        }, 100);
+      }
+
+      function resetDayState() {
+        stopTimer();
+        state.errors = 0;
+        state.completedOrders = 0;
+        state.timeLeft = 0;
+        state.wheelAngle = 0;
+        state.wheelMoved = false;
+        state.found = [];
+        state.selectedRadical = "all";
+        state.placedOrder = [];
+        state.aligned = new Set();
+        state.bigBambooDone = false;
+        state.tool = "none";
+        state.inkAmount = 20;
+        state.inkProgress = 0;
+        state.inkActive = false;
+        state.inkAngle = 0;
+        state.printMode = "idle";
+        state.brushProgress = 0;
+        state.rubProgress = 0;
+        state.printActive = false;
+        state.lastPrintPoint = null;
+        state.selectedBin = "";
+        state.washed = new Set();
+        clearTimeout(state.resultsTimer);
+        dom.timerLabel.textContent = "—:—";
+        updateDayTexts();
+      }
+
+      function updateDayTexts() {
+        const current = day();
+        dom.dayLabel.textContent = dayNames[state.dayIndex];
+        dom.orderWord.textContent = current.word;
+        dom.orderLimit.textContent = `${current.limit} 秒`;
+        dom.orderDifficulty.textContent = current.label;
+        dom.orderNo.textContent = pad(current.order);
+        dom.orderArtisan.textContent = state.artisan || "未建档";
+        dom.artisanLabel.textContent = state.artisan || "未建档";
+        document.title = `${dayNames[state.dayIndex]} · 木活字的循环日常`;
+      }
+
+      // 首屏：字块跟随鼠标，点击任一模块会有物理反馈。
+      const heroBlocks = $$(".hero-block");
+      window.addEventListener("pointermove", event => {
+        if (state.phase !== "intro") return;
+        const nx = (event.clientX / innerWidth - .5) * 1.15;
+        const ny = (event.clientY / innerHeight - .5) * .92;
+        heroBlocks.forEach((block, index) => {
+          const depth = 8 + (index % 5) * 4;
+          block.style.setProperty("--mx", (nx * depth).toFixed(2));
+          block.style.setProperty("--my", (ny * depth).toFixed(2));
+        });
+      }, { passive: true });
+
+      heroBlocks.forEach(block => {
+        block.addEventListener("click", () => {
+          block.classList.remove("is-tapped");
+          void block.offsetWidth;
+          block.classList.add("is-tapped");
+          block.addEventListener("animationend", () => block.classList.remove("is-tapped"), { once: true });
+          tone(230, .04, .01, "triangle");
+        });
+      });
+
+      function registerArtisan() {
+        const name = dom.artisanInput.value.trim().replace(/\s+/g, " ");
+        if (!name) {
+          dom.profileRow.classList.remove("is-invalid");
+          void dom.profileRow.offsetWidth;
+          dom.profileRow.classList.add("is-invalid");
+          dom.artisanInput.focus();
+          toast("代号不能为空。工位需要知道是谁在返工。", true);
+          return;
+        }
+        state.artisan = name.slice(0, 8);
+        dom.artisanInput.value = state.artisan;
+        dom.stamp.textContent = `谱师：${state.artisan} 已上岗`;
+        dom.stamp.classList.add("is-visible");
+        dom.artisanLabel.textContent = state.artisan;
+        dom.orderArtisan.textContent = state.artisan;
+        dom.registerButton.disabled = true;
+        dom.registerButton.textContent = "工牌已生成";
+        dom.introHint.textContent = "日间协议已解锁。三秒后进入第七工位。";
+        tone(90, .16, .026, "sawtooth");
+        toast("建档完成。今日返工记录已可以写你的名字。");
+        setTimeout(() => setPhase("order"), 1250);
+      }
+
+      dom.registerButton.addEventListener("click", registerArtisan);
+      dom.artisanInput.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          registerArtisan();
+        }
+      });
+      dom.artisanInput.addEventListener("input", () => dom.profileRow.classList.remove("is-invalid"));
+
+      dom.acceptOrder.addEventListener("click", () => {
+        resetDayState();
+        setPhase("hunt");
+        renderWheel();
+        updateFoundUI();
+        startTimer();
+        toast(`取字「${day().word}」。悬停目标有微弱品红提示。`);
+      });
+
+      // 字盘：同心双盘、反字、拖拽旋转与点击判定。
+      const baseChars = "河湖海流清深满溢波澜浪沙江南春水木林森枝叶根本火炎灯炉烟光明日月天星云雨雪风山谷石岩田地花草荷竹米茶书香纸墨印刷匠人刀尺工器门窗屋室心神思意言语文章诗画歌乐声听看远近高低长短大小多少新旧来去开关归一王琳琅目珠玉珍宝金石丝竹草木鱼鸟兽春夏秋冬东南西北中上下左右前后明暗开关始终循环检排拆洗藏用典册页卷本版框字平安顺遂如意勤达守诚真善美和合喜乐福寿康宁";
+      const waterChars = "河湖海流清深满溢波澜浪沙江洋潮涌润湿洗泽港";
+      const woodChars = "木林森枝叶根本格楼桥柜桌";
+      const fireChars = "火炎灯炉烟烧烬烛";
+      let wheelDrag = null;
+      let suppressWheelClick = false;
+
+      function shuffle(items) {
+        const result = [...items];
+        for (let index = result.length - 1; index > 0; index -= 1) {
+          const pick = Math.floor(Math.random() * (index + 1));
+          [result[index], result[pick]] = [result[pick], result[index]];
+        }
+        return result;
+      }
+
+      function radicalOf(char) {
+        if (waterChars.includes(char)) return "氵";
+        if (woodChars.includes(char)) return "木";
+        if (fireChars.includes(char)) return "火";
+        return "";
+      }
+
+      function makeWheelCharacters() {
+        const wanted = targets();
+        const filtered = [...new Set(baseChars.split("").filter(char => !wanted.includes(char)))];
+        return shuffle(filtered.slice(0, day().count - wanted.length).concat(wanted));
+      }
+
+      function renderWheel() {
+        dom.wheelRotor.replaceChildren();
+        state.wheelAngle = 0;
+        state.wheelMoved = false;
+        dom.wheelRotor.style.transform = "rotate(0deg)";
+        const chars = makeWheelCharacters();
+        const width = Math.max(330, dom.wheelZone.getBoundingClientRect().width || 600);
+        const tile = clamp(width * (day().count > 70 ? .047 : .092), 27, 61);
+        dom.wheelRotor.style.setProperty("--tile", `${tile}px`);
+        const innerCount = Math.floor(chars.length * .28);
+        const middleCount = Math.floor(chars.length * .38);
+        chars.forEach((char, index) => {
+          let localIndex;
+          let ringCount;
+          let radius;
+          if (index < innerCount) {
+            localIndex = index;
+            ringCount = innerCount;
+            radius = 27;
+          } else if (index < innerCount + middleCount) {
+            localIndex = index - innerCount;
+            ringCount = middleCount;
+            radius = 38.5;
+          } else {
+            localIndex = index - innerCount - middleCount;
+            ringCount = chars.length - innerCount - middleCount;
+            radius = 48;
+          }
+          const angle = localIndex / ringCount * Math.PI * 2 + (index % 3) * .035;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "hunt-tile";
+          if (targets().includes(char)) button.classList.add("is-target");
+          button.dataset.char = char;
+          button.dataset.id = `type-${index}`;
+          button.dataset.radical = radicalOf(char);
+          button.style.left = `${50 + Math.cos(angle) * radius}%`;
+          button.style.top = `${50 + Math.sin(angle) * radius}%`;
+          button.innerHTML = `<span>${char}</span>`;
+          button.setAttribute("aria-label", `反字 ${char}`);
+          button.title = "尺寸：两小 = 一大";
+          dom.wheelRotor.append(button);
+        });
+        renderWordRail();
+        renderFoundStrip();
+        applyRadicalFilter();
+      }
+
+      function renderWordRail() {
+        dom.wordRail.replaceChildren(...targets().map(char => {
+          const block = document.createElement("div");
+          block.className = "target-block";
+          block.dataset.char = char;
+          block.innerHTML = `<span>${char}</span>`;
+          block.setAttribute("aria-label", `需要找到 ${char}`);
+          return block;
+        }));
+      }
+
+      function renderFoundStrip() {
+        dom.foundStrip.replaceChildren(...state.found.map(item => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "found-chip";
+          button.dataset.char = item.char;
+          button.dataset.id = item.id;
+          button.title = "双击撤回";
+          button.textContent = item.char;
+          button.addEventListener("dblclick", () => recallFound(item));
+          return button;
+        }));
+      }
+
+      function updateFoundUI() {
+        const total = targets().length;
+        dom.huntCount.textContent = pad(state.found.length);
+        dom.huntProgress.style.width = `${state.found.length / total * 100}%`;
+        const remaining = targets().filter(char => !state.found.some(item => item.char === char));
+        dom.huntNext.textContent = remaining.length ? `待取字：${remaining.join(" ")}` : "字已取齐";
+        dom.huntHint.textContent = remaining.length
+          ? "按住盘面拖动。反字只认眼力，不认输入法。"
+          : "双击已取字块可以撤回。下一步，把字排直。";
+        $$(".target-block", dom.wordRail).forEach(block => {
+          block.classList.toggle("is-found", state.found.some(item => item.char === block.dataset.char));
+          block.classList.toggle("is-next", remaining.includes(block.dataset.char));
+        });
+        $$(".hunt-tile.is-target", dom.wheelRotor).forEach(tile => {
+          tile.classList.remove("is-picked");
+          const found = state.found.find(item => item.id === tile.dataset.id);
+          if (found) tile.classList.add("is-picked");
+        });
+        renderFoundStrip();
+        if (!remaining.length && state.phase === "hunt") {
+          clearTimeout(state.resultsTimer);
+          state.resultsTimer = setTimeout(() => {
+            if (state.phase === "hunt" && targets().every(char => state.found.some(item => item.char === char))) {
+              prepareTypeset();
+            }
+          }, 800);
+        }
+      }
+
+      function applyRadicalFilter() {
+        $$(".radical", dom.radicalRow).forEach(button => button.classList.toggle("is-active", button.dataset.radical === state.selectedRadical));
+        $$(".hunt-tile", dom.wheelRotor).forEach(tile => {
+          const dim = state.selectedRadical !== "all" && tile.dataset.radical !== state.selectedRadical;
+          tile.classList.toggle("is-dim", dim);
+        });
+      }
+
+      dom.radicalRow.addEventListener("click", event => {
+        const button = event.target.closest(".radical");
+        if (!button) return;
+        state.selectedRadical = button.dataset.radical;
+        applyRadicalFilter();
+      });
+
+      function flyToRail(tile) {
+        const from = tile.getBoundingClientRect();
+        const char = tile.dataset.char;
+        const rail = $(`.target-block[data-char="${char}"]`, dom.wordRail);
+        if (!rail) return;
+        const to = rail.getBoundingClientRect();
+        const clone = document.createElement("div");
+        clone.textContent = char;
+        Object.assign(clone.style, {
+          position: "fixed",
+          zIndex: "96",
+          left: `${from.left}px`,
+          top: `${from.top}px`,
+          width: `${from.width}px`,
+          height: `${from.height}px`,
+          display: "grid",
+          placeItems: "center",
+          color: "#fbfbf8",
+          background: "#252824",
+          fontFamily: "var(--serif)",
+          fontSize: `${Math.max(18, from.width * .52)}px`,
+          pointerEvents: "none"
+        });
+        document.body.append(clone);
+        clone.animate([
+          { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+          { transform: `translate(${to.left - from.left}px,${to.top - from.top}px) rotate(12deg) scale(${to.width / from.width})`, opacity: .2 }
+        ], { duration: 470, easing: "cubic-bezier(.18,.88,.24,1)" }).onfinish = () => clone.remove();
+      }
+
+      function pickTile(tile) {
+        const char = tile.dataset.char;
+        if (!targets().includes(char) || state.found.some(item => item.char === char)) {
+          state.errors += 1;
+          state.timeLeft = Math.max(0, state.timeLeft - 4);
+          setTimerDisplay();
+          tile.classList.remove("is-wrong");
+          void tile.offsetWidth;
+          tile.classList.add("is-wrong");
+          setTimeout(() => tile.classList.remove("is-wrong"), 420);
+          tone(98, .1, .022, "square");
+          toast("错字退回，工时 -4 秒。反字也在看你。", true);
+          if (state.timeLeft <= 0) endByTimeout();
+          return;
+        }
+        state.found.push({ char, id: tile.dataset.id });
+        flyToRail(tile);
+        tone(540 + state.found.length * 85, .09, .018);
+        updateFoundUI();
+      }
+
+      function recallFound(item) {
+        if (state.phase !== "hunt") return;
+        clearTimeout(state.resultsTimer);
+        state.found = state.found.filter(found => found.id !== item.id);
+        const tile = $(`.hunt-tile[data-id="${item.id}"]`, dom.wheelRotor);
+        tile?.classList.remove("is-picked");
+        tone(220, .06, .012, "triangle");
+        updateFoundUI();
+      }
+
+      function wheelAngleAt(event) {
+        const rect = dom.wheelZone.getBoundingClientRect();
+        return Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2));
+      }
+
+      dom.wheelZone.addEventListener("pointerdown", event => {
+        if (state.phase !== "hunt" || event.button !== 0) return;
+        wheelDrag = {
+          startAngle: wheelAngleAt(event),
+          startRotation: state.wheelAngle,
+          x: event.clientX,
+          y: event.clientY,
+          moved: false
+        };
+        dom.wheelZone.setPointerCapture?.(event.pointerId);
+      });
+      dom.wheelZone.addEventListener("pointermove", event => {
+        if (!wheelDrag) return;
+        if (Math.hypot(event.clientX - wheelDrag.x, event.clientY - wheelDrag.y) > 5) wheelDrag.moved = true;
+        if (!wheelDrag.moved) return;
+        const delta = normalize(wheelAngleAt(event) - wheelDrag.startAngle);
+        state.wheelAngle = wheelDrag.startRotation + delta * 180 / Math.PI;
+        dom.wheelRotor.style.transform = `rotate(${state.wheelAngle}deg)`;
+      });
+      function endWheelDrag(event) {
+        if (!wheelDrag) return;
+        suppressWheelClick = wheelDrag.moved;
+        wheelDrag = null;
+        dom.wheelZone.releasePointerCapture?.(event.pointerId);
+        setTimeout(() => { suppressWheelClick = false; }, 80);
+      }
+      dom.wheelZone.addEventListener("pointerup", endWheelDrag);
+      dom.wheelZone.addEventListener("pointercancel", endWheelDrag);
+      dom.wheelRotor.addEventListener("click", event => {
+        if (suppressWheelClick || state.phase !== "hunt") return;
+        const tile = event.target.closest(".hunt-tile");
+        if (tile) pickTile(tile);
+      });
+
+      // 排版：从右往左、从上往下；大竹片划版，小竹片回正。
+      let typeDrag = null;
+      let bambooDrag = null;
+      let bambooWasDragged = false;
+
+      function prepareTypeset() {
+        clearTimeout(state.resultsTimer);
+        setPhase("typeset");
+        state.placedOrder = [];
+        state.aligned = new Set();
+        state.bigBambooDone = false;
+        state.tool = "none";
+        dom.typeStage.classList.remove("is-spaced");
+        dom.typeBamboo.classList.remove("is-enabled", "is-active");
+        dom.typeBamboo.style.top = "88%";
+        dom.typeBamboo.dataset.value = "88";
+        dom.bigBamboo.disabled = false;
+        dom.bigBamboo.classList.remove("is-active");
+        dom.smallBambooTool.disabled = true;
+        dom.smallBambooTool.classList.remove("is-active");
+        dom.forkTool.disabled = true;
+        dom.forkTool.classList.remove("is-active");
+        dom.typeGrid.querySelectorAll(".type-slot").forEach(slot => {
+          slot.replaceChildren();
+          slot.classList.remove("is-hover");
+        });
+        renderLooseTypes();
+        updateTypeUI();
+        dom.typeNote.textContent = "先按竖排顺序把字拖入最右列：从上往下，再从右往左。";
+        toast("版面已打开。横向落版会被退回。");
+      }
+
+      function renderLooseTypes() {
+        dom.looseTypes.replaceChildren(...targets().map((char, index) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "loose-type";
+          chip.dataset.index = String(index);
+          chip.dataset.char = char;
+          chip.textContent = char;
+          chip.setAttribute("aria-label", `拖动${char}入版`);
+          chip.addEventListener("pointerdown", startTypeDrag);
+          return chip;
+        }));
+      }
+
+      function startTypeDrag(event) {
+        if (state.phase !== "typeset" || event.button !== 0) return;
+        const chip = event.currentTarget;
+        if (state.placedOrder.includes(chip.dataset.char)) return;
+        event.preventDefault();
+        const ghost = document.createElement("div");
+        ghost.className = "drag-ghost";
+        ghost.textContent = chip.dataset.char;
+        ghost.style.left = `${event.clientX}px`;
+        ghost.style.top = `${event.clientY}px`;
+        document.body.append(ghost);
+        typeDrag = { chip, ghost, char: chip.dataset.char, index: Number(chip.dataset.index) };
+        document.addEventListener("pointermove", moveTypeDrag, { passive: false });
+        document.addEventListener("pointerup", endTypeDrag, { once: true });
+        document.addEventListener("pointercancel", endTypeDrag, { once: true });
+      }
+
+      function moveTypeDrag(event) {
+        if (!typeDrag) return;
+        event.preventDefault();
+        typeDrag.ghost.style.left = `${event.clientX}px`;
+        typeDrag.ghost.style.top = `${event.clientY}px`;
+        $$(".type-slot", dom.typeGrid).forEach(slot => slot.classList.remove("is-hover"));
+        document.elementFromPoint(event.clientX, event.clientY)?.closest(".type-slot")?.classList.add("is-hover");
+      }
+
+      function endTypeDrag(event) {
+        document.removeEventListener("pointermove", moveTypeDrag);
+        if (!typeDrag) return;
+        const drag = typeDrag;
+        typeDrag = null;
+        drag.ghost.remove();
+        $$(".type-slot", dom.typeGrid).forEach(slot => slot.classList.remove("is-hover"));
+        const slot = document.elementFromPoint(event.clientX, event.clientY)?.closest(".type-slot");
+        if (!slot) return;
+        const slotIndex = Number(slot.dataset.no) - 1;
+        const nextIndex = state.placedOrder.length;
+        const required = targetSlotsByCount[targets().length][nextIndex];
+        const expectedChar = targets()[nextIndex];
+        if (slotIndex !== required || drag.char !== expectedChar) {
+          state.errors += 1;
+          dom.typeStage.animate?.([
+            { transform: "translateX(0)" },
+            { transform: "translateX(-7px)" },
+            { transform: "translateX(7px)" },
+            { transform: "translateX(0)" }
+          ], { duration: 250, easing: "ease-out" });
+          toast("[ 阵列错误 ] 从右列自上而下，不能横排。", true);
+          return;
+        }
+        placeType(drag.char, drag.chip, slot);
+      }
+
+      function placeType(char, chip, slot) {
+        state.placedOrder.push(char);
+        chip.classList.add("is-placed");
+        const block = document.createElement("div");
+        block.className = "placed-type";
+        block.dataset.char = char;
+        block.style.setProperty("--tilt", `${state.placedOrder.length % 2 ? -7 : 8}deg`);
+        block.textContent = char;
+        slot.append(block);
+        tone(260 + state.placedOrder.length * 35, .05, .013, "triangle");
+        if (state.placedOrder.length === targets().length) {
+          dom.bigBamboo.disabled = false;
+          dom.typeNote.textContent = "字已落座，全部歪着。先用大竹片划出版缝。";
+        } else {
+          dom.typeNote.textContent = `下一字「${targets()[state.placedOrder.length]}」，继续沿右列向下。`;
+        }
+        updateTypeUI();
+      }
+
+      function updateTypeUI() {
+        const total = targets().length;
+        const aligned = state.aligned.size;
+        dom.placedCount.textContent = `${pad(state.placedOrder.length)} / ${pad(total)}`;
+        dom.alignedCount.textContent = `${pad(aligned)} / ${pad(total)}`;
+        dom.toPrint.disabled = !(state.bigBambooDone && aligned === total);
+      }
+
+      function setBamboo(value, check = false) {
+        const previous = Number(dom.typeBamboo.dataset.value || 88);
+        const next = clamp(value, 8, 88);
+        dom.typeBamboo.dataset.value = String(next);
+        dom.typeBamboo.style.top = `${next}%`;
+        dom.typeBamboo.setAttribute("aria-valuenow", String(Math.round(next)));
+        if (check) checkBambooSweep(previous, next);
+      }
+
+      function checkBambooSweep(from, to) {
+        if (!state.bigBambooDone || state.placedOrder.length !== targets().length) return;
+        const stageRect = dom.typeStage.getBoundingClientRect();
+        const a = stageRect.top + stageRect.height * from / 100;
+        const b = stageRect.top + stageRect.height * to / 100;
+        const low = Math.min(a, b) - 8;
+        const high = Math.max(a, b) + 8;
+        $$(".placed-type", dom.typeGrid).forEach(block => {
+          const rect = block.getBoundingClientRect();
+          const center = rect.top + rect.height / 2;
+          if (center >= low && center <= high) alignBlock(block);
+        });
+      }
+
+      function alignBlock(block) {
+        block.classList.add("is-aligned");
+        state.aligned.add(block.dataset.char);
+        tone(720, .045, .013, "square");
+        updateTypeUI();
+        if (state.aligned.size === targets().length) {
+          dom.typeNote.textContent = "版面回正。可以受苦的下一关了。";
+          toast("阵列成立。字比人先冷静下来。");
+        }
+      }
+
+      function alignAll() {
+        if (!state.bigBambooDone || state.placedOrder.length !== targets().length) {
+          toast("先把字排齐，再用大竹片划出版缝。", true);
+          return;
+        }
+        $$(".placed-type", dom.typeGrid).forEach(alignBlock);
+      }
+
+      dom.bigBamboo.addEventListener("click", () => {
+        if (state.placedOrder.length !== targets().length) {
+          toast("字还没落齐，竹片没有地方可划。", true);
+          return;
+        }
+        state.bigBambooDone = true;
+        dom.typeStage.classList.add("is-spaced");
+        dom.bigBamboo.classList.add("is-active");
+        dom.bigBamboo.disabled = true;
+        dom.smallBambooTool.disabled = false;
+        dom.forkTool.disabled = false;
+        dom.typeBamboo.classList.add("is-enabled");
+        dom.typeNote.textContent = "版缝已划出。启用小竹片，从下往上扫过歪字。";
+        tone(140, .1, .018, "triangle");
+      });
+
+      dom.smallBambooTool.addEventListener("click", () => {
+        state.tool = state.tool === "small" ? "none" : "small";
+        dom.smallBambooTool.classList.toggle("is-active", state.tool === "small");
+        dom.forkTool.classList.remove("is-active");
+        dom.typeBamboo.classList.toggle("is-enabled", state.bigBambooDone);
+        dom.typeNote.textContent = state.tool === "small"
+          ? "小竹片已启用。按住它，从下往上经过每一行。"
+          : "工具已收回。歪字还在等你。";
+      });
+
+      dom.forkTool.addEventListener("click", () => {
+        state.tool = state.tool === "fork" ? "none" : "fork";
+        dom.forkTool.classList.toggle("is-active", state.tool === "fork");
+        dom.smallBambooTool.classList.remove("is-active");
+        dom.typeNote.textContent = state.tool === "fork"
+          ? "叉子增已启用。点击顽固字块，进行毫米级微调。"
+          : "工具已收回。";
+      });
+
+      dom.typeBamboo.addEventListener("pointerdown", event => {
+        if (state.phase !== "typeset" || !state.bigBambooDone || event.button !== 0) return;
+        event.preventDefault();
+        bambooDrag = { startY: event.clientY };
+        bambooWasDragged = false;
+        dom.typeBamboo.classList.add("is-active");
+        dom.typeBamboo.setPointerCapture?.(event.pointerId);
+      });
+      dom.typeBamboo.addEventListener("pointermove", event => {
+        if (!bambooDrag) return;
+        if (Math.abs(event.clientY - bambooDrag.startY) > 4) bambooWasDragged = true;
+        const rect = dom.typeStage.getBoundingClientRect();
+        setBamboo((event.clientY - rect.top) / rect.height * 100, true);
+      });
+      function endBamboo(event) {
+        if (!bambooDrag) return;
+        bambooDrag = null;
+        dom.typeBamboo.classList.remove("is-active");
+        dom.typeBamboo.releasePointerCapture?.(event.pointerId);
+        if (!bambooWasDragged) alignAll();
+      }
+      dom.typeBamboo.addEventListener("pointerup", endBamboo);
+      dom.typeBamboo.addEventListener("pointercancel", endBamboo);
+      dom.typeBamboo.addEventListener("click", () => {
+        if (state.bigBambooDone && state.placedOrder.length === targets().length) alignAll();
+      });
+      dom.typeBamboo.addEventListener("keydown", event => {
+        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          event.preventDefault();
+          setBamboo(Number(dom.typeBamboo.dataset.value || 88) + (event.key === "ArrowUp" ? -8 : 8), true);
+        }
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          alignAll();
+        }
+      });
+
+      dom.typeGrid.addEventListener("click", event => {
+        if (state.tool !== "fork") return;
+        const block = event.target.closest(".placed-type");
+        if (!block || state.aligned.has(block.dataset.char)) return;
+        const count = Number(block.dataset.adjust || 0) + 1;
+        block.dataset.adjust = String(count);
+        if (count >= 2) alignBlock(block);
+        else {
+          block.style.setProperty("--tilt", count === 1 ? "-2deg" : "0deg");
+          tone(310, .035, .009, "square");
+          dom.typeNote.textContent = "还差一点。再点一次顽固字块。";
+        }
+      });
+
+      dom.toPrint.addEventListener("click", () => {
+        if (dom.toPrint.disabled) return;
+        preparePrint();
+      });
+
+      // 印刷：研墨、刷墨、覆纸、摩擦、翻正。
+      let inkDrag = null;
+      let inkLastAngle = 0;
+      let inkTurns = 0;
+
+      function renderPrintWord() {
+        dom.printWord.replaceChildren(...targets().map(char => {
+          const span = document.createElement("span");
+          span.className = "print-char";
+          span.textContent = char;
+          return span;
+        }));
+      }
+
+      function preparePrint() {
+        setPhase("print");
+        state.printMode = "ready";
+        state.inkAmount = 20;
+        state.inkProgress = 0;
+        state.brushProgress = 0;
+        state.rubProgress = 0;
+        state.printActive = false;
+        state.lastPrintPoint = null;
+        state.lastRubDirection = 0;
+        state.rubTravel = 0;
+        dom.printTable.classList.remove("is-working", "is-cover", "is-revealed");
+        dom.printTable.style.setProperty("--inked", "0");
+        dom.printStamp.textContent = `${state.artisan || "谱师"} 印`;
+        dom.printInstruction.textContent = "墨量不足。先去砚台顺时针画圈，墨够了再上刷。";
+        dom.printMeterName.textContent = "墨量";
+        dom.printMainButton.textContent = "开始研墨";
+        dom.addInkButton.disabled = false;
+        dom.inkStep.className = "is-current";
+        dom.brushStep.className = "";
+        dom.rubStep.className = "";
+        dom.peelStep.className = "";
+        renderPrintWord();
+        updatePrintMeter(20, "墨量");
+        setTimeout(() => openInkOverlay(), 260);
+      }
+
+      function updatePrintMeter(value, label) {
+        dom.printMeterName.textContent = label;
+        dom.printMeter.style.width = `${clamp(value, 0, 100)}%`;
+        dom.printPercent.textContent = `${Math.floor(clamp(value, 0, 100))}%`;
+      }
+
+      function openInkOverlay() {
+        if (state.phase !== "print") return;
+        dom.inkstone.classList.remove("is-complete");
+        dom.inkOverlay.classList.add("is-visible");
+        dom.inkOverlay.setAttribute("aria-hidden", "false");
+        state.inkProgress = 0;
+        inkTurns = 0;
+        dom.inkPercent.textContent = "00%";
+        dom.inkstone.style.setProperty("--ink-angle", "0deg");
+        dom.inkStick.style.left = "50%";
+        dom.inkStick.style.top = "50%";
+      }
+
+      function finishInk() {
+        if (!dom.inkOverlay.classList.contains("is-visible") || dom.inkstone.classList.contains("is-complete")) return;
+        inkDrag = null;
+        state.inkProgress = 1;
+        state.inkAmount = 100;
+        dom.inkstone.style.setProperty("--ink-angle", "360deg");
+        dom.inkPercent.textContent = "100%";
+        updatePrintMeter(100, "墨量");
+        dom.inkstone.classList.add("is-complete");
+        tone(130, .16, .023);
+        setTimeout(closeInkOverlay, 320);
+      }
+
+      function closeInkOverlay() {
+        dom.inkOverlay.classList.remove("is-visible");
+        dom.inkOverlay.setAttribute("aria-hidden", "true");
+        dom.printInstruction.textContent = "墨已醒。现在下刷上墨，把反字涂深。";
+        dom.printMeterName.textContent = "着墨";
+        dom.printMainButton.textContent = "下刷上墨";
+        dom.printMainButton.disabled = false;
+        dom.printMode = "ready";
+        dom.brushStep.className = "is-current";
+        dom.inkStep.className = "is-done";
+        toast("墨已研开。请给字模均匀上墨。");
+      }
+
+      function inkAngleAt(event) {
+        const rect = dom.inkstone.getBoundingClientRect();
+        return Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2));
+      }
+
+      dom.inkstone.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || !dom.inkOverlay.classList.contains("is-visible")) return;
+        event.preventDefault();
+        inkDrag = true;
+        inkLastAngle = inkAngleAt(event);
+        dom.inkstone.setPointerCapture?.(event.pointerId);
+      });
+      dom.inkstone.addEventListener("pointermove", event => {
+        if (!inkDrag) return;
+        const rect = dom.inkstone.getBoundingClientRect();
+        dom.inkStick.style.left = `${clamp((event.clientX - rect.left) / rect.width * 100, 15, 85)}%`;
+        dom.inkStick.style.top = `${clamp((event.clientY - rect.top) / rect.height * 100, 15, 85)}%`;
+        const angle = inkAngleAt(event);
+        const delta = normalize(angle - inkLastAngle);
+        inkLastAngle = angle;
+        dom.inkStick.style.setProperty("--turn", `${angle * 180 / Math.PI + 24}deg`);
+        if (delta > 0) {
+          inkTurns += delta;
+          state.inkProgress = clamp(inkTurns / (Math.PI * 6));
+          dom.inkstone.style.setProperty("--ink-angle", `${state.inkProgress * 360}deg`);
+          dom.inkPercent.textContent = `${Math.floor(state.inkProgress * 100)}%`;
+          state.inkAmount = 20 + state.inkProgress * 80;
+          updatePrintMeter(state.inkAmount, "墨量");
+          if (state.inkProgress >= 1) finishInk();
+        }
+      });
+      function endInkStroke(event) {
+        if (!inkDrag) return;
+        inkDrag = null;
+        dom.inkstone.releasePointerCapture?.(event.pointerId);
+        if (state.inkProgress >= .93) finishInk();
+      }
+      dom.inkstone.addEventListener("pointerup", endInkStroke);
+      dom.inkstone.addEventListener("pointercancel", endInkStroke);
+
+      dom.addInkButton.addEventListener("click", openInkOverlay);
+
+      function printPoint(event) {
+        const rect = dom.printTable.getBoundingClientRect();
+        return {
+          x: clamp(event.clientX - rect.left, 0, rect.width),
+          y: clamp(event.clientY - rect.top, 0, rect.height),
+          rect
+        };
+      }
+
+      dom.printTable.addEventListener("pointerdown", event => {
+        if (state.phase !== "print" || !["brush", "rub"].includes(state.printMode) || event.button !== 0) return;
+        event.preventDefault();
+        state.printActive = true;
+        state.lastPrintPoint = printPoint(event);
+        dom.printTable.classList.add("is-working");
+        dom.printTable.setPointerCapture?.(event.pointerId);
+      });
+
+      dom.printTable.addEventListener("pointermove", event => {
+        if (!state.printActive || !state.lastPrintPoint) return;
+        const point = printPoint(event);
+        dom.brush.style.setProperty("--bx", `${point.x / point.rect.width * 100}%`);
+        dom.brush.style.setProperty("--by", `${point.y / point.rect.height * 100}%`);
+        const dx = point.x - state.lastPrintPoint.x;
+        const dy = point.y - state.lastPrintPoint.y;
+        const distance = Math.hypot(dx, dy);
+        if (state.printMode === "brush") {
+          state.brushProgress = clamp(state.brushProgress + distance * .12, 0, 100);
+          const inkRatio = state.brushProgress / 100;
+          dom.printTable.style.setProperty("--inked", String(inkRatio));
+          updatePrintMeter(state.brushProgress, "着墨");
+          if (state.brushProgress >= 100) {
+            state.printMode = "inked";
+            state.printActive = false;
+            dom.printTable.classList.remove("is-working");
+            dom.printMainButton.textContent = "覆纸";
+            dom.printMainButton.disabled = false;
+            dom.printInstruction.textContent = "墨已够。覆纸后，用上刷来回摩擦。";
+            tone(230, .08, .014);
+          }
+        } else if (state.printMode === "rub") {
+          state.rubProgress = clamp(state.rubProgress + distance * .045, 0, 100);
+          state.rubTravel += distance;
+          if (Math.abs(dx) > 2) {
+            const direction = Math.sign(dx);
+            if (state.lastRubDirection && direction !== state.lastRubDirection && state.rubTravel > 25) {
+              state.rubProgress = clamp(state.rubProgress + 8, 0, 100);
+              state.rubTravel = 0;
+              tone(75 + Math.min(12, Math.floor(state.rubProgress / 10)) * 12, .024, .005, "triangle");
+            }
+            state.lastRubDirection = direction;
+          }
+          updatePrintMeter(state.rubProgress, "摩擦");
+          if (state.rubProgress >= 100) revealPrint();
+        }
+        state.lastPrintPoint = point;
+      });
+
+      function endPrintStroke(event) {
+        if (!state.printActive) return;
+        state.printActive = false;
+        state.lastPrintPoint = null;
+        dom.printTable.classList.remove("is-working");
+        dom.printTable.releasePointerCapture?.(event.pointerId);
+      }
+      dom.printTable.addEventListener("pointerup", endPrintStroke);
+      dom.printTable.addEventListener("pointercancel", endPrintStroke);
+
+      function startBrush() {
+        state.printMode = "brush";
+        state.brushProgress = 0;
+        dom.printTable.classList.remove("is-cover", "is-revealed");
+        dom.printTable.style.setProperty("--inked", "0");
+        dom.printMainButton.textContent = "在字模上来回刷墨";
+        dom.printMainButton.disabled = true;
+        dom.printInstruction.textContent = "在字模上来回刷墨。看着反字慢慢变深。";
+        updatePrintMeter(0, "着墨");
+      }
+
+      function coverPaper() {
+        state.printMode = "rub";
+        state.rubProgress = 0;
+        state.lastRubDirection = 0;
+        state.rubTravel = 0;
+        dom.printTable.classList.add("is-cover");
+        dom.printMainButton.textContent = "来回摩擦";
+        dom.printMainButton.disabled = true;
+        dom.brushStep.className = "is-done";
+        dom.rubStep.className = "is-current";
+        dom.printInstruction.textContent = "按住纸面来回摩擦。方向变化越快，揭纸越早。";
+        updatePrintMeter(0, "摩擦");
+        tone(130, .1, .017);
+      }
+
+      function revealPrint() {
+        if (state.printMode === "revealed") return;
+        state.printMode = "revealed";
+        state.printActive = false;
+        dom.printTable.classList.remove("is-working");
+        dom.printTable.classList.remove("is-cover");
+        dom.printTable.classList.add("is-revealed");
+        dom.printMainButton.disabled = false;
+        dom.printMainButton.textContent = "拆版，归盘";
+        dom.printInstruction.textContent = "反字翻成正字。揭纸完成，准备拆版。";
+        dom.rubStep.className = "is-done";
+        dom.peelStep.className = "is-current";
+        updatePrintMeter(100, "完成");
+        tone(380, .12, .018);
+        setTimeout(() => tone(560, .1, .016), 110);
+        toast("正字已落纸。反向编码，正向输出。");
+      }
+
+      dom.printMainButton.addEventListener("click", () => {
+        if (state.printMode === "ready" && state.inkAmount >= 95) startBrush();
+        else if (state.printMode === "inked") coverPaper();
+        else if (state.printMode === "revealed") prepareTeardown();
+        else openInkOverlay();
+      });
+
+      // 拆版：字块拖入洗盘，再归入私人字库。
+      let washDrag = null;
+
+      function prepareTeardown() {
+        setPhase("teardown");
+        state.washed = new Set();
+        state.selectedBin = "";
+        dom.washWord.replaceChildren();
+        targets().forEach(char => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "wash-type";
+          button.dataset.char = char;
+          button.textContent = char;
+          button.setAttribute("aria-label", `拖动${char}进入洗盘`);
+          button.addEventListener("pointerdown", startWashDrag);
+          dom.washWord.append(button);
+        });
+        dom.archiveBins.forEach(bin => {
+          bin.disabled = true;
+          bin.classList.remove("is-selected");
+        });
+        dom.finishDay.disabled = true;
+      }
+
+      function startWashDrag(event) {
+        if (state.phase !== "teardown" || event.button !== 0) return;
+        event.preventDefault();
+        const tile = event.currentTarget;
+        const ghost = document.createElement("div");
+        ghost.className = "drag-ghost";
+        ghost.textContent = tile.dataset.char;
+        ghost.style.left = `${event.clientX}px`;
+        ghost.style.top = `${event.clientY}px`;
+        document.body.append(ghost);
+        washDrag = { tile, ghost };
+        document.addEventListener("pointermove", moveWashDrag, { passive: false });
+        document.addEventListener("pointerup", endWashDrag, { once: true });
+        document.addEventListener("pointercancel", endWashDrag, { once: true });
+      }
+
+      function moveWashDrag(event) {
+        if (!washDrag) return;
+        event.preventDefault();
+        washDrag.ghost.style.left = `${event.clientX}px`;
+        washDrag.ghost.style.top = `${event.clientY}px`;
+        const bin = document.elementFromPoint(event.clientX, event.clientY)?.closest(".wash-bin");
+        dom.washBin.classList.toggle("is-hot", Boolean(bin));
+      }
+
+      function endWashDrag(event) {
+        document.removeEventListener("pointermove", moveWashDrag);
+        if (!washDrag) return;
+        const drag = washDrag;
+        washDrag = null;
+        drag.ghost.remove();
+        const bin = document.elementFromPoint(event.clientX, event.clientY)?.closest(".wash-bin");
+        dom.washBin.classList.remove("is-hot");
+        if (!bin) return;
+        drag.tile.classList.add("washed");
+        state.washed.add(drag.tile.dataset.char);
+        tone(170, .05, .011, "triangle");
+        if (state.washed.size === targets().length) {
+          setTimeout(() => {
+            dom.archiveBins.forEach(item => { item.disabled = false; });
+            toast("字块已洗净。选一个柜子，别让它们无家可归。");
+          }, 480);
+        }
+      }
+
+      dom.archiveBins.forEach(bin => {
+        bin.addEventListener("click", () => {
+          if (state.washed.size !== targets().length) return;
+          state.selectedBin = bin.dataset.bin;
+          dom.archiveBins.forEach(item => item.classList.toggle("is-selected", item === bin));
+          dom.finishDay.disabled = false;
+        });
+      });
+
+      function saveArchive() {
+        try {
+          const saved = JSON.parse(localStorage.getItem("woodTypeArchive") || "{}");
+          saved[state.selectedBin] ||= [];
+          targets().forEach(char => {
+            if (!saved[state.selectedBin].includes(char)) saved[state.selectedBin].push(char);
+          });
+          localStorage.setItem("woodTypeArchive", JSON.stringify(saved));
+        } catch (_) {
+          // Private browsing can disable local storage; the current session still works.
+        }
+      }
+
+      function showResults(timedOut = false) {
+        if (state.phase === "results") return;
+        stopTimer();
+        const timeRatio = state.timeLeft / Math.max(1, day().limit);
+        let grade = "B";
+        let name = "B 等";
+        let mold = "守";
+        if (!timedOut && state.errors === 0 && timeRatio >= .35) {
+          grade = "S";
+          name = "S 等";
+          mold = "勤";
+        } else if (!timedOut && state.errors <= 3 && timeRatio > 0) {
+          grade = "A";
+          name = "A 等";
+          mold = "达";
+        }
+        dom.scoreName.textContent = name;
+        dom.scoreLetter.textContent = grade;
+        dom.achievement.textContent = mold;
+        dom.achievementTag.innerHTML = `第 ${pad(state.dayIndex + 1)} 日点亮<br>「${mold}」字模`;
+        dom.resultOrders.textContent = timedOut ? "未完成" : String(state.completedOrders);
+        dom.resultErrors.textContent = String(state.errors);
+        dom.resultTime.textContent = formatTime(day().limit - state.timeLeft);
+        dom.resultBin.textContent = state.selectedBin || "未归档";
+        setPhase("results");
+        tone(grade === "S" ? 640 : grade === "A" ? 460 : 260, .18, .02);
+        if (timedOut) toast("工时耗尽。今日记录已封存。", true);
+      }
+
+      function endByTimeout() {
+        if (state.phase === "results") return;
+        stopTimer();
+        toast("工时耗尽。今天的字先到这里。", true);
+        state.timeLeft = 0;
+        setTimerDisplay();
+        setTimeout(() => showResults(true), 900);
+      }
+
+      dom.finishDay.addEventListener("click", () => {
+        if (dom.finishDay.disabled) return;
+        saveArchive();
+        state.completedOrders = 1;
+        showResults(false);
+      });
+
+      function beginDay(index) {
+        state.dayIndex = clamp(index, 0, DAYS.length - 1);
+        resetDayState();
+        setPhase("order");
+      }
+
+      dom.nextDay.addEventListener("click", () => {
+        beginDay(Math.min(DAYS.length - 1, state.dayIndex + 1));
+      });
+      dom.retryDay.addEventListener("click", () => {
+        beginDay(state.dayIndex);
+      });
+
+      // 统一处理窗口变化时的字盘重排。
+      let resizeTimer = 0;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (state.phase === "hunt") {
+            const foundIds = state.found.map(item => item.id);
+            renderWheel();
+            state.found.forEach(item => {
+              const tile = $(`.hunt-tile[data-id="${item.id}"]`, dom.wheelRotor);
+              tile?.classList.add("is-picked");
+            });
+            updateFoundUI();
+          }
+        }, 180);
+      });
+
+      updateDayTexts();
+      setTimerDisplay();
+      setPhase("intro");
+    })();
+  </script>
+
+
+
+
+</body>
+</html>
+
